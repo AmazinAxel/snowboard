@@ -38,6 +38,10 @@
 // Number of layers. Keep this in sync with the KEYMAP array below.
 #define NUM_LAYERS 3
 
+// Electrical matrix size (main.cpp scans this). Not a layout knob.
+#define NUM_ROWS 8
+#define NUM_COLS 6
+
 // Layer indices, for readability in LAYER().
 enum { BASE = 0, SYM = 1, NUM = 2 };
 
@@ -77,7 +81,7 @@ enum { BASE = 0, SYM = 1, NUM = 2 };
   /* ROW6 */ { R20, R21, R22, R23, R24, R25 },   \
   /* ROW7 */ { KC_NO, KC_NO, KC_NO, R32, R31, R30 } }
 
-static const uint8_t KEYMAP[NUM_LAYERS][8][6] = {
+static constexpr uint8_t KEYMAP[NUM_LAYERS][NUM_ROWS][NUM_COLS] = {
 
   // BASE — QWERTY alphas, unmodified, so every game bind works as shipped.
   //
@@ -145,7 +149,7 @@ static const uint8_t KEYMAP[NUM_LAYERS][8][6] = {
   //   `-----------. Spc  ---- Gui       |   | 0     ---- Alt  .----------------'
   [NUM] = LAYOUT(
     KC_ESC,  KC_F1,   KC_F2,   KC_F3,   KC_F4,   KC_F5,      KC_F12,  KC_7, KC_8, KC_9, KC_MINS, KC_TRNS,
-    KC_TRNS, KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, KC_F11,     KC_PAST, KC_4, KC_5, KC_6, KC_EQL,  KC_TRNS,
+    KC_TRNS, KC_LEFT, KC_DOWN, KC_UP,   KC_RGHT, KC_F11,     KC_PAST, KC_4, KC_5, KC_6, KC_EQL,  KC_ENT,
     KC_TRNS, KC_F6,   KC_F7,   KC_F8,   KC_F9,   KC_F10,     KC_PSLS, KC_1, KC_2, KC_3, KC_DOT,  KC_NO,
              KC_TRNS, KC_TRNS, KC_TRNS,                      KC_0,    KC_TRNS, KC_TRNS),
 };

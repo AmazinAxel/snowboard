@@ -13,15 +13,15 @@
         targetPkgs = p: with p; [
           platformio-core
 
-          # Flashing tools
+          # Manual recovery tool only. PlatformIO uploads use its own packages
+          # (tool-openocd-riscv-wch for wch-link, tool-wchisp for isp), put on
+          # PATH by pio; nixpkgs' mainline openocd lacks WCH RISC-V support, and
+          # platformio-core brings its own Python.
           wchisp # factory-bootloader flasher
-          openocd # wch-link programmer
-
-          python3
 
           # Shared libs the PlatformIO-bundled binaries expect. These are
-          # prebuilt FHS ELFs (pio ships its own openocd rather than using the
-          # one above), so they dynamically link against the usual suspects.
+          # prebuilt FHS ELFs (pio ships its own openocd), so they dynamically link
+          # against the usual suspects.
           stdenv.cc.cc.lib
           zlib
           libusb1

@@ -48,7 +48,7 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed, aligned(2))) {
     uint8_t  bLength;
     uint8_t  bDescriptorType;
-    uint16_t bString[64];
+    uint16_t bString[]; /* flexible: each descriptor sizes its own storage */
 } USB_STR_DESCR, *PUSB_STR_DESCR;
 
 #endif // WCH_USBHID_USB_DEFS

@@ -131,12 +131,21 @@ const USB_STR_DESCR wch_usbhid_ProdDescr = {
   .bString         = u"" WCH_USBHID_PROD_STR
 };
 
+// Room for the runtime-written UID hex digits (WCH_USBHID_UID_HEX_CHARS).
+#define WCH_USBHID_UID_PLACEHOLDER "000000000000000000000000"
+
+_Static_assert(sizeof(WCH_USBHID_UID_PLACEHOLDER) - 1 == WCH_USBHID_UID_HEX_CHARS,
+               "UID placeholder must be exactly WCH_USBHID_UID_HEX_CHARS chars");
+_Static_assert(sizeof(u"" WCH_USBHID_SERIAL_PREFIX WCH_USBHID_UID_PLACEHOLDER) / sizeof(uint16_t) - 1
+                   == WCH_USBHID_SERIAL_LEN,
+               "serial literal length must equal WCH_USBHID_SERIAL_LEN");
+
 // The serial carries the chip's unique ID, so it is the one string filled in
 // at runtime; the prefix is already in place.
 USB_STR_DESCR wch_usbhid_SerDescr = {
   .bLength         = (uint8_t)(2 + 2 * WCH_USBHID_SERIAL_LEN),
   .bDescriptorType = USB_DESCR_TYP_STRING,
-  .bString         = u"" WCH_USBHID_SERIAL_PREFIX
+  .bString         = u"" WCH_USBHID_SERIAL_PREFIX WCH_USBHID_UID_PLACEHOLDER
 };
 
 static void uint32_to_hex(uint32_t value, uint16_t* output) {

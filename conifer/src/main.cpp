@@ -30,16 +30,25 @@
 // Columns are PA0..PA5, so bit c of GPIOA->INDR is column c directly and a
 // sampled row needs no remapping.
 
-// Row bit positions on GPIOB (ROW0..ROW7 = PB0, PB3, PB4, PB6, PB8, PB7, PB10,
+// Row pin masks on GPIOB (ROW0..ROW7 = PB0, PB3, PB4, PB6, PB8, PB7, PB10,
 // PB9). Taken from the MCU pad -> net mapping in snowlayer.kicad_pcb, not from
 // pin order: ROW0=pad13, ROW1=pad14, ROW2=pad15, ROW3=pad17, ROW4=pad19,
 // ROW5=pad18, ROW6=pad21, ROW7=pad20. Two traps in there — ROW4/ROW5 are
 // swapped relative to pad order (ROW5=PB7 on pad 18, ROW4=PB8 on pad 19), and
 // PB1 is not a row at all: it does not exist on the G8U6 package.
-static const uint8_t ROW_BITS[8] = { 0, 3, 4, 6, 8, 7, 10, 9 };
+static constexpr uint16_t ROW_PINS[NUM_ROWS] = {
+  GPIO_Pin_0, GPIO_Pin_3, GPIO_Pin_4, GPIO_Pin_6,
+  GPIO_Pin_8, GPIO_Pin_7, GPIO_Pin_10, GPIO_Pin_9
+};
+// Same bits as the PCB pad->net table above (PB0,3,4,6,8,7,10,9). The boot key
+// row (ROW1 = PB3) is what bootKeyCheck() drives; a wrong mask there kills the
+// only firmware recovery path, so pin it at compile time.
+static_assert(ROW_PINS[0] == (1u << 0) && ROW_PINS[1] == (1u << 3) &&
+              ROW_PINS[2] == (1u << 4) && ROW_PINS[3] == (1u << 6) &&
+              ROW_PINS[4] == (1u << 8) && ROW_PINS[5] == (1u << 7) &&
+              ROW_PINS[6] == (1u << 10) && ROW_PINS[7] == (1u << 9),
+              "ROW_PINS must match the PCB row wiring");
 
-#define NUM_ROWS 8
-#define NUM_COLS 6
 #define COL_MASK 0x3Fu  // bits 0..5, one per column
 
 // --- Tuning -----------------------------------------------------------------
@@ -85,10 +94,50 @@ static const uint32_t SCAN_INTERVAL_US = 200;
 #define BOOT_KEY_ROW 1
 #define BOOT_KEY_COL 1
 
+// Compile-time keymap checks (a failing one fails the build).
+static_assert(KEYMAP[BASE][BOOT_KEY_ROW][BOOT_KEY_COL] == KC_A,
+              "A is not at BOOT_KEY_ROW/BOOT_KEY_COL: update BOOT_KEY_* in main.cpp to where A moved");
+static_assert(NUM_LAYERS <= 8, "layer mask is a uint8_t: at most 8 layers");
+
+// LAYOUT() placement: feed 1..42 in visual order and check where each lands.
+static constexpr uint8_t LAYOUT_TEST[NUM_ROWS][NUM_COLS] = LAYOUT(
+   1,  2,  3,  4,  5,  6,    7,  8,  9, 10, 11, 12,
+  13, 14, 15, 16, 17, 18,   19, 20, 21, 22, 23, 24,
+  25, 26, 27, 28, 29, 30,   31, 32, 33, 34, 35, 36,
+              37, 38, 39,   40, 41, 42);
+
+static constexpr bool rowIs(const uint8_t (&row)[NUM_COLS], uint8_t a, uint8_t b,
+                            uint8_t c, uint8_t d, uint8_t e, uint8_t f) {
+  return row[0] == a && row[1] == b && row[2] == c &&
+         row[3] == d && row[4] == e && row[5] == f;
+}
+static_assert(rowIs(LAYOUT_TEST[0],  1,  2,  3,  4,  5,  6), "LAYOUT row 0 (left top)");
+static_assert(rowIs(LAYOUT_TEST[4],  7,  8,  9, 10, 11, 12), "LAYOUT row 4 (right top)");
+static_assert(rowIs(LAYOUT_TEST[1], 13, 14, 15, 16, 17, 18), "LAYOUT row 1 (left home)");
+static_assert(rowIs(LAYOUT_TEST[5], 19, 20, 21, 22, 23, 24), "LAYOUT row 5 (right home)");
+static_assert(rowIs(LAYOUT_TEST[2], 25, 26, 27, 28, 29, 30), "LAYOUT row 2 (left bottom)");
+static_assert(rowIs(LAYOUT_TEST[6], 31, 32, 33, 34, 35, 36), "LAYOUT row 6 (right bottom)");
+static_assert(rowIs(LAYOUT_TEST[3],  0,  0,  0, 37, 38, 39), "LAYOUT row 3 (left thumbs)");
+static_assert(rowIs(LAYOUT_TEST[7],  0,  0,  0, 42, 41, 40), "LAYOUT row 7 (right thumbs, reversed)");
+
+// Every LAYER() key must sit on BASE only, and name a real non-base layer.
+static constexpr bool layerKeysValid() {
+  for (int l = 0; l < NUM_LAYERS; l++)
+    for (int r = 0; r < NUM_ROWS; r++)
+      for (int c = 0; c < NUM_COLS; c++) {
+        uint8_t k = KEYMAP[l][r][c];
+        if (!IS_LAYER(k)) continue;
+        if (l != BASE) return false;
+        if (LAYER_NUM(k) == 0 || LAYER_NUM(k) >= NUM_LAYERS) return false;
+      }
+  return true;
+}
+static_assert(layerKeysValid(), "LAYER() keys must be on BASE only, with 0 < layer < NUM_LAYERS");
+
 // --- State ------------------------------------------------------------------
 // Debounced matrix state, one bit per column (bit c = column c) per row. A set
-// bit means pressed. Bitmasks instead of a bool[8][6] so "is anything down?"
-// is a single OR and the report loop can skip empty rows outright.
+// bit means pressed. Bitmasks instead of a bool[8][6] so one GPIO read fills a
+// row and one XOR finds the columns that changed.
 static uint8_t keyDown[NUM_ROWS];
 // Consecutive scans a key has read differently from its committed keyDown
 // state. Reaching DEBOUNCE_SCANS commits the new reading and resets to 0.
@@ -97,6 +146,9 @@ static uint8_t heldLayer[NUM_ROWS][NUM_COLS];    // layer a key resolved on
 
 static KeyReport report;
 static KeyReport lastReport;
+// Set when a changed report could not be sent (device not configured yet);
+// loop() rebuilds and retries until USB_write accepts it.
+static bool reportPending;
 
 // Shift for an S(k) key follows the most recently pressed key only ("weak"
 // shift). Applying it whenever any S(k) key is held turns a roll like ( then -
@@ -134,7 +186,7 @@ static void bootKeyCheck() {
 
   // Sample twice with the row released in between. A real held key reads
   // pressed both times; a line that has not settled does not.
-  const uint32_t row = 1u << ROW_BITS[BOOT_KEY_ROW];
+  const uint32_t row = ROW_PINS[BOOT_KEY_ROW];
   uint32_t sampled = COL_MASK;
   for (uint8_t i = 0; i < 2; i++) {
     GPIOB->BCR = row;   // select A's row
@@ -165,9 +217,10 @@ static void bootKeyCheck() {
 
 // Resolve a key position against the layer stack: search from the highest
 // active layer down, skipping KC_TRNS, so transparent keys fall through.
+// layerMask always has the BASE bit set (see the latch in updateReport).
 static uint8_t resolveKey(uint8_t layerMask, uint8_t r, uint8_t c) {
   for (int8_t l = NUM_LAYERS - 1; l >= 0; l--) {
-    if (l != BASE && !(layerMask & (1 << l))) continue;
+    if (!((layerMask >> l) & 1u)) continue;
     uint8_t k = KEYMAP[l][r][c];
     if (k != KC_TRNS) return k;
   }
@@ -177,7 +230,7 @@ static uint8_t resolveKey(uint8_t layerMask, uint8_t r, uint8_t c) {
 void setup() {
   // USB first, before any matrix GPIO setup; doing that ahead of USB_init()
   // stopped the device enumerating.
-  Keyboard.begin();
+  USB_init();
 
   // Matrix pins all go through the vendor driver, not pinMode(): it is what
   // pinMode(INPUT_PULLUP) does underneath, minus the pin-map tables. Like
@@ -209,11 +262,11 @@ void setup() {
   // dropped, and no key ever reads (561fb96 broke the board this way).
   for (uint8_t r = 0; r < NUM_ROWS; r++) {
     GPIO_InitTypeDef row;
-    row.GPIO_Pin   = (uint16_t)(1u << ROW_BITS[r]);
+    row.GPIO_Pin   = ROW_PINS[r];
     row.GPIO_Speed = GPIO_Speed_50MHz;
     row.GPIO_Mode  = GPIO_Mode_Out_PP;
     GPIO_Init(GPIOB, &row);
-    GPIOB->BSHR = (1u << ROW_BITS[r]);  // idle high, not selected
+    GPIOB->BSHR = ROW_PINS[r];  // idle high, not selected
   }
 
   // All matrix/report state is static, so it is already zero-initialised.
@@ -240,9 +293,9 @@ static void debugType(uint8_t usage) {
   KeyReport k;
   memset(&k, 0, sizeof(k));
   k.keys[0] = usage;
-  Keyboard.sendReport(&k);
+  USB_write((const uint8_t*)&k, sizeof(k));
   memset(&k, 0, sizeof(k));
-  Keyboard.sendReport(&k);  // release, so the host sees a discrete tap
+  USB_write((const uint8_t*)&k, sizeof(k));  // release, so the host sees a discrete tap
 }
 
 static void debugRow(uint8_t r, uint32_t sampled) {
@@ -307,22 +360,24 @@ static void updateReport() {
       if (IS_LAYER(base)) continue;  // layer keys emit nothing themselves
 
       // Latch the layer on the press edge, reuse it until released.
-      if (!heldLayer[r][c]) heldLayer[r][c] = layerMask | 0x80;  // 0x80 = "set"
-      uint8_t k = resolveKey(heldLayer[r][c] & 0x7F, r, c);
+      // The BASE bit is always searched, and doubles as the "latched" marker:
+      // a latched mask is never 0.
+      if (!heldLayer[r][c]) heldLayer[r][c] = layerMask | (1u << BASE);
+      uint8_t k = resolveKey(heldLayer[r][c], r, c);
 
       if (k == KC_NO) continue;
       if (IS_MOD(k)) {
         report.modifiers |= MOD_BIT(k);
-      } else if (slot < 6) {
-        if (isEdge) weakShift = IS_SHIFTED(k);
-        if (IS_SHIFTED(k)) k &= 0x7F;
-        report.keys[slot++] = k;
-        anyNormalKeyDown = true;
       } else {
         anyNormalKeyDown = true;
+        // Beyond 6 keys the extras are dropped: the boot-protocol 6KRO
+        // limit. ponytail: fine for typing; needs a second endpoint to exceed.
+        if (slot < 6) {
+          if (isEdge) weakShift = IS_SHIFTED(k);
+          if (IS_SHIFTED(k)) k &= 0x7F;
+          report.keys[slot++] = k;
+        }
       }
-      // Beyond 6 keys the extras are dropped — standard boot-protocol NKRO
-      // limit. ponytail: fine for typing; needs a second endpoint to exceed.
     }
 
     prevKeyDown[r] = keyDown[r];
@@ -334,9 +389,21 @@ static void updateReport() {
   // Pass 4: send only when something actually changed. USB_write waits for the
   // previous report to go out, so an unconditional send would cap the scan
   // rate at the 1ms polling interval for no benefit.
+  //
+  // USB_write returns 0 when the host has not configured the device, and the
+  // report is then not sent. Keep it pending so loop() retries; lastReport only
+  // advances on a real send. Rebuilding is idempotent when keyDown has not
+  // changed: prevKeyDown already equals keyDown (no press edges, so weakShift
+  // keeps its value), heldLayer is already latched, so the same report results.
   if (memcmp(&report, &lastReport, sizeof(report)) != 0) {
-    Keyboard.sendReport(&report);
-    lastReport = report;
+    if (USB_write((const uint8_t*)&report, sizeof(report)) != 0) {
+      lastReport = report;
+      reportPending = false;
+    } else {
+      reportPending = true;
+    }
+  } else {
+    reportPending = false;
   }
 }
 
@@ -345,13 +412,13 @@ void loop() {
 
   // Pass 1: scan the whole matrix and update the debounced state.
   for (uint8_t r = 0; r < NUM_ROWS; r++) {
-    GPIOB->BCR = (1u << ROW_BITS[r]);   // drive this row LOW (select)
+    GPIOB->BCR = ROW_PINS[r];   // drive this row LOW (select)
     settleDelay();
 
     // Sample all six columns in one read. A pressed key pulls its column LOW,
     // so invert: a 1 in `sampled` means pressed.
     uint32_t sampled = ~GPIOA->INDR & COL_MASK;
-    GPIOB->BSHR = (1u << ROW_BITS[r]);  // release the row (deselect)
+    GPIOB->BSHR = ROW_PINS[r];  // release the row (deselect)
 
     // Wait for the released row to actually rise before selecting the next one.
     // The column recovers only through its pull-up. Without this the previous
@@ -388,7 +455,7 @@ void loop() {
   // The report is a pure function of keyDown plus the weak-shift state, and
   // that state only moves on a keyDown change — so an unchanged matrix, which
   // is nearly every scan, skips report building entirely.
-  if (changed) updateReport();
+  if (changed || reportPending) updateReport();
 
   // Pace the scan, so DEBOUNCE_SCANS is a fixed time. This busy-wait saves no
   // current — the core spins either way; WFI + a timer IRQ would be needed for

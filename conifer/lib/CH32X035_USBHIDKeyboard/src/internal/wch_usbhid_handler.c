@@ -36,17 +36,9 @@ void USB_init(void) {
     RCC_AHBPeriphClockCmd(RCC_AHBPeriph_USBFS, ENABLE);
     RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE); // Power Clock for voltage check
     
-    // Configure Flash Latency for 48MHz
-    volatile uint32_t* flash_actlr = (volatile uint32_t*)0x40022000;
-    *flash_actlr = (*flash_actlr & ~0x03) | 0x02; 
-    
     // USBFS Reset Sequence
     // Disable PHY/Pull-ups
-    #ifdef UDP_PUE_MASK
-        AFIO->CTLR &= ~(UDP_PUE_MASK | UDM_PUE_MASK | USB_IOEN | USB_PHY_V33);
-    #else
-        AFIO->CTLR &= ~(AFIO_CTLR_UDP_PUE | AFIO_CTLR_UDM_PUE | AFIO_CTLR_USB_IOEN | AFIO_CTLR_USB_PHY_V33);
-    #endif
+    AFIO->CTLR &= ~(AFIO_CTLR_UDP_PUE | AFIO_CTLR_UDM_PUE | AFIO_CTLR_USB_IOEN | AFIO_CTLR_USB_PHY_V33);
     
     // Reset SIE
     USBFSD->BASE_CTRL = USBFS_UC_RESET_SIE | USBFS_UC_CLR_ALL;
@@ -66,11 +58,7 @@ void USB_init(void) {
     // Check Voltage (If PVDO set, Voltage High -> 3.3V)
     uint32_t afio = AFIO->CTLR;
     // For standard dev boards, force 3.3V config
-    #ifdef UDP_PUE_MASK
-        afio |= (USB_PHY_V33 | UDP_PUE_1K5 | USB_IOEN);
-    #else
-        afio |= (AFIO_CTLR_USB_PHY_V33 | AFIO_CTLR_UDP_PUE_1K5 | AFIO_CTLR_USB_IOEN);
-    #endif
+    afio |= (AFIO_CTLR_USB_PHY_V33 | AFIO_CTLR_UDP_PUE_1K5 | AFIO_CTLR_USB_IOEN);
     AFIO->CTLR = afio;
     
     for(volatile int i = 0; i < 20000; i++) __NOP();
@@ -98,7 +86,7 @@ void USB_init(void) {
     NVIC_EnableIRQ(USBFS_IRQn);
 }
 
-void USB_EP0_copyDescr(uint8_t len) {
+static void USB_EP0_copyDescr(uint8_t len) {
   uint8_t* tgt = wch_usbhid_EP0_buffer;
   while(len--) *tgt++ = *USB_pDescr++;
 }

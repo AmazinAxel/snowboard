@@ -46,7 +46,6 @@ src/main.cpp     scan, debounce, layers, HID reports, bootloader entry
 src/keymap.h     THE LAYOUT; only file to touch for remaps
 src/keycodes.h   KC_* -> USB HID usage IDs (US QWERTY)
 lib/CH32X035_USBHIDKeyboard/   vendored HID stack (NoNamedCat), locally patched
-check_keymap.sh  verifies LAYOUT() reorder
 platformio.ini   build + upload
 flake.nix        dev shell: pio, wchisp, openocd
 ```
@@ -61,7 +60,7 @@ Four passes per loop, per-row bitmasks (bit c = col c):
 Passes 2–4 = `updateReport()`, only on scans where debounce committed a change.
 - Keys latch layer on press (`heldLayer`); releasing layer key won't strand held key.
 - `S(k)` weak shift: follows most recent key only; `(` rolled into `-` sends `-`.
-- Send only on change: `USB_write()` waits for previous report, then queues (no wait on own transfer); unconditional = scan pinned to 1ms poll.
+- Send only on change (`lastReport` advances only if `USB_write()` returned nonzero; `reportPending` retries while unconfigured): `USB_write()` waits for previous report, then queues (no wait on own transfer); unconditional = scan pinned to 1ms poll.
 - Pacing reads `SysTick->CNT` (up-counter, 0..CMP, 1ms reload). Not `micros()`: 64-bit div + core formula assumes down-counter, runs backwards within each ms.
 
 ### Tuning (`main.cpp`, reason in comments)
@@ -79,16 +78,15 @@ Passes 2–4 = `updateReport()`, only on scans where debounce committed a change
 - `KC_*` from `keycodes.h`. `LAYER(n)` = momentary (QMK `MO(n)`). `KC_TRNS` falls through; `KC_NO` dead.
 - New layer: bump `NUM_LAYERS`, add to `enum`, add `LAYOUT()` block.
 - Mods on own keys; one keycode per key, no mod-tap (thumbs exist for this).
-- After edit: `./check_keymap.sh` (expands macro, asserts matrix; catches mis-ordered `LAYOUT()`).
+- Keymap checks are `static_assert`s in `main.cpp` (A at boot-key position, `NUM_LAYERS <= 8`, `LAYOUT()` placement, layer keys only on BASE and in range); a bad edit fails `pio run`.
 
 ## Build / flash
 ```bash
 nix develop
 pio run
 pio run -t upload
-./check_keymap.sh
 ```
-~11.5KB flash (19%), ~2.8KB RAM (14%, mostly core).
+~4.3KB flash (7%), ~0.6KB RAM (3%; Serial1/EXTI dropped via `build_flags`).
 
 ### Bootloader
 1. Hold A while plugging in. `bootKeyCheck()` in `setup()` before scan loop (survives broken keymap/hung `loop()`). Normal = `16c0:27e5`, A held = `1a86:55e0`. Everyday path, `upload_protocol = isp`. No running-board combo on purpose (would reboot mid-typing).
@@ -103,14 +101,14 @@ pio run -t upload
    Leave probe 3V3 off; board self-powers via USB-C (both plugged fine). `wlink status` shows chip ID. `wlink erase` → blank flash → boot-ROM fallthrough → `wchisp` over USB works again.
 
 - A path: `SystemReset_StartMode(Start_Mode_BOOT)` then reset. Never jump to `0x1FFFF000` (boot ROM hangs with USB/PLL running).
-- Boot key checked by matrix position `[1][1]`, not keycode. Moving A in keymap → update `BOOT_KEY_*` in `main.cpp`; `check_keymap.sh` fails if they drift.
+- Boot key checked by matrix position `[1][1]`, not keycode. Moving A in keymap → update `BOOT_KEY_*` in `main.cpp`; a `static_assert` in `main.cpp` fails the build if they drift.
 - `bootKeyCheck()`: A's column bit set but NOT all six. Exact-match version failed on partly soldered boards (floating positions). All-six rejected = misread matrix; acting on it caused an earlier boot loop.
 - No hardware boot path this rev: PC3 (reset-capable) unconnected, no NRST pad, no BOOT0 jumper. "Short the two top-right pads" is WRONG + DAMAGING: that's `SW41`, `SolderJumper_2_Open` between a matrix node and `+5V`.
 - Non-blank flash → recovery only via hold-A or WCH-LinkE. Blank flash falls to boot ROM every plug-in (why `wchisp` works on virgin board). Route NRST to a pad next spin.
 - Linux USB flashing needs udev rules for VID `1a86`/`4348` (README).
 
 ## Conventions
-- `lib/` vendored lib locally patched + trimmed: `Print`/`press()`/ASCII map, examples, README removed; only `Keyboard.begin()` + `Keyboard.sendReport()` over `internal/`. Diff before re-vendoring.
+- `lib/` vendored lib locally patched + trimmed: `Print`/`press()`/ASCII map, examples, README removed; only the `KeyReport` typedef over `internal/` (`USB_init()` + `USB_write()` called directly from `main.cpp`). Diff before re-vendoring.
 - Two `-Wunused-variable` from core `analog.cpp` (`.platformio/packages/`): upstream, leave. Own code clean under `-Wall -Wextra` (`build_src_flags`); keep it.
 - Scan path: direct registers (`GPIOA->BCR`, `GPIOB->INDR`), not `digitalWrite`/`digitalRead` (pin-map lookup per call). No `delayMicroseconds()`/`micros()` (64-bit div = soft `__udivdi3`; HW div is 32-bit only). No `__builtin_ctz` (no Zbb → libcall).
 
