@@ -4,3 +4,6 @@ _autosave*
 *auto_saved_files#
 .pio/
 .platformio/
+firmware/build/
+pcb/*-backups/
+pcb/fp-info-cache

@@ -1,5 +1,7 @@
 # Snowlayer
 
+> **Branch `v2`:** wireless redesign (CH592X per half, BLE + 2.4G split, LiFePO4, hotswap, trackpad). Start at `docs/overview.md`; `docs/` is the source of truth for v2. v2 work lives in `docs/`, `pcb/`, `firmware/`, `cad/v2/`. Everything below describes v1 (`conifer/`, `kicad/`, `cad/*.stl`, `jlcpcb/`), kept for reference.
+
 42-key split ergo keyboard: custom PCB, printed case, own firmware. USB only; no battery/BT/wireless.
 
 Board cannot run QMK/ZMK (MCU too new); `conifer/` is from-scratch firmware. Don't assume those stacks' idioms.

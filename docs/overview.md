@@ -1,0 +1,48 @@
+# Snowlayer v2 — overview
+
+Wireless, battery, hotswap rework of Snowlayer v1 (wired, one CH32X035, 42 keys, see `CLAUDE.md` / `README.md` on `main`).
+
+## Goals (priority order)
+1. Security: no keystroke leak or injection over either radio link.
+2. Battery life: ≥3 months per charge per half (estimate, unmeasured).
+3. Latency: lowest achievable over BLE (7.5 ms interval).
+4. Cost + part count: fewest distinct parts; minimum orders matter more than unit price.
+5. Low profile, portable, reversible PCB, no jumpers, no IO expander, diodeless.
+
+## Why v2 reverses v1 choices
+v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: LiFePO4 pouch is flat (~5–6 mm), months per charge, 7.5 ms BLE ≈ v1's USB poll budget for daily use. v1 plateless/no-hotswap → v2 hotswap (user choice).
+
+## Decisions
+| Area | Decision | Doc |
+|---|---|---|
+| MCU | WCH CH592X (QFN32, 24 GPIO, BLE 5.4, USB FS), one per half | `mcu.md` |
+| Matrix | None. Direct pin, every key = own GPIO, no diodes | `pinout.md` |
+| Keys | Left 22, right 19 + trackpad = 41 | `pinout.md` |
+| Host link | BLE HID from left half; USB HID wired fallback on left | `radio.md` |
+| Split link | WCH 2.4G RF_PHY (inside BLE lib), left listens in windows after BLE events, AES-128-CCM | `radio.md`, `security.md` |
+| Clock | No 32 kHz crystal on either half (internal LSI); 32 MHz HSE crystal required | `radio.md` |
+| Power | LiFePO4 cell direct to VDD (no LDO), CN3058E linear charger from USB-C VBUS | `power.md` |
+| Off switch | None. Firmware shutdown (0.3 µA) | `power.md` |
+| Trackpad | Azoteq TPS43-201A-S (IQS572), I2C + RDY, right half | `trackpad.md` |
+| Switches | Kailh Choc v1 (Ambients silent), Choc v1 hotswap sockets, 18×17 mm spacing | `mechanical.md` |
+| PCB | One reversible PCB for both halves, all SMD on one face, JLC assembly | `pcb.md` |
+| Case | PCB + 3D-printed bottom plate (battery pocket); printed/resin keycaps; printed trackpad overlay | `mechanical.md` |
+| Firmware | C on WCH EVT SDK (openwch/ch592), Makefile, no MounRiver | `firmware.md` |
+| CAD | KiCad (project in `pcb/`) | `pcb.md` |
+
+## Layout
+Per half: 3×5 grid + 3 thumbs + 1 pinky key = 19. Left adds 3 keys in the area that is the trackpad on the right (beside left thumb, incl. one above the thumb cluster) = 22. Right: 19 + TPS43 beside right thumb cluster. Exact positions/stagger/splay: open (see `pcb.md`).
+
+## Repo (v2 paths; v1 paths `conifer/`, `kicad/`, `cad/*.stl`, `jlcpcb/` untouched)
+| Path | What |
+|---|---|
+| `docs/` | this design set |
+| `pcb/` | KiCad v2 project + `lib/` (LCSC imports) |
+| `firmware/` | v2 firmware (empty; plan in `firmware.md`) |
+| `cad/v2/` | 3D-print sources (empty; plan in `mechanical.md`) |
+
+## Docs
+`mcu.md` · `pinout.md` · `power.md` · `radio.md` · `trackpad.md` · `security.md` · `pcb.md` · `bom.md` · `mechanical.md` · `firmware.md` · `verification.md` · `sources.md`
+
+## Status
+Architecture and parts settled on paper. Not built. Open: physical layout, schematic, routing, case, all firmware, prototype tests (`verification.md`).
