@@ -7,3 +7,4 @@ _autosave*
 firmware/build/
 pcb/*-backups/
 pcb/fp-info-cache
+skidl_*.erc

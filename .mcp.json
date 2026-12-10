@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "kicad": {
+      "command": "bash",
+      "env": {
+        "KICAD_SEARCH_PATHS": "/home/alec/Projects/snowboard/pcb"
+      },
+      "args": [
+        "-c",
+        ". ~/.cache/snowlayer-dev/dev.sh >&2; unset PYTHONPATH VIRTUAL_ENV; exec ~/.cache/kicad-mcp-venv/bin/kicad-mcp"
+      ]
+    }
+  }
+}

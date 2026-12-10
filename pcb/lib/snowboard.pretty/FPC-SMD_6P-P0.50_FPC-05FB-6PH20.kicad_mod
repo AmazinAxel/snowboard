@@ -36,7 +36,7 @@
 	(fp_line (start -2.59 -1.88) (end -2.59 -1.38) (layer F.CrtYd) (width 0.05))
 	(fp_line (start -2.59 -1.38) (end -3.25 -1.38) (layer F.CrtYd) (width 0.05))
 	(fp_line (start -3.25 -1.38) (end -3.25 3.52) (layer F.CrtYd) (width 0.05))
-	(model "${KIPRJMOD}/lib/snowlayer-v2.3dshapes/FPC-SMD_6P-P0.50_FPC-05FB-6PH20.wrl"
+	(model "${KIPRJMOD}/lib/snowboard.3dshapes/FPC-SMD_6P-P0.50_FPC-05FB-6PH20.wrl"
 		(offset (xyz 0.000 0.000 0.000))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 0))

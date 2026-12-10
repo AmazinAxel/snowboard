@@ -35,3 +35,7 @@ One PCB, flipped for the other half → every footprint position is on the same 
 - Trackpad pins (3) vs 20 keys + 2 USB: resolved by reducing to 19 standard keys per half (1 pinky key each side), left reuses TP nets for 3 extra keys.
 - Rejected: IO expander (user), USB dropped on a half (user), polling trackpad without RDY (power), key on USB D− (breaks USB when pressed), 2× 3 diode mini-matrix (diodes), crystal + 2 jumpers (jumpers), PS/2 2-wire touchpad (5 V, mA draw).
 - 32 kHz crystal dropped: on a reversible board PA10/PA11 can't be crystal on one half and keys on the other without losing 2 left positions; cost is ~10% left battery (see `radio.md`). Footprint may stay unpopulated for experiments only if it doesn't share nets with keys — it does, so omit it.
+
+## Schematic assignment
+- TP_RDY = PB13 (pin 13, beside PB14/PB15).
+- Keys: nets `KEY_<gpio>` on the other 19 GPIO (SW1–SW19); left-only SW20–22 on TP_SDA/TP_SCL/TP_RDY. Physical key ↔ GPIO mapping chosen at layout for routing; PB22 (boot) fixed to the same key position on both halves.

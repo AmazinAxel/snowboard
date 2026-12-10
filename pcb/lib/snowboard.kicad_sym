@@ -21,7 +21,7 @@
     )
     (property
       "Footprint"
-      "snowlayer-v2:QFN-32_L4.0-W4.0-P0.40-BL-EP2.8"
+      "snowboard:QFN-32_L4.0-W4.0-P0.40-BL-EP2.8"
       (id 2)
       (at 0 -27.94 0)
       (effects (font (size 1.27 1.27) ) hide)
@@ -287,7 +287,7 @@
     )
     (property
       "Footprint"
-      "snowlayer-v2:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3"
+      "snowboard:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3"
       (id 2)
       (at 0 -12.70 0)
       (effects (font (size 1.27 1.27) ) hide)
@@ -416,7 +416,7 @@
     )
     (property
       "Footprint"
-      "snowlayer-v2:CRYSTAL-SMD_4P-L3.2-W2.5-BL"
+      "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL"
       (id 2)
       (at 0 -10.16 0)
       (effects (font (size 1.27 1.27) ) hide)
@@ -579,7 +579,7 @@
     )
     (property
       "Footprint"
-      "snowlayer-v2:FPC-SMD_6P-P0.50_FPC-05FB-6PH20"
+      "snowboard:FPC-SMD_6P-P0.50_FPC-05FB-6PH20"
       (id 2)
       (at 0 -19.05 0)
       (effects (font (size 1.27 1.27) ) hide)

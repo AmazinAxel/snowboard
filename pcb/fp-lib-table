@@ -1,4 +1,4 @@
 (fp_lib_table
-	(version 7)
-	(lib (name "snowlayer-v2") (type "KiCad") (uri "${KIPRJMOD}/lib/snowlayer-v2.pretty") (options "") (descr "LCSC imports + project footprints"))
+  (version 7)
+  (lib (name "snowboard")(type "KiCad")(uri "${KIPRJMOD}/lib/snowboard.pretty")(options "")(descr "LCSC imports + custom"))
 )

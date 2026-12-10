@@ -1,4 +1,4 @@
-# Snowlayer v2 — overview
+# Snowboard (v2) — overview
 
 Wireless, battery, hotswap rework of Snowlayer v1 (wired, one CH32X035, 42 keys, see `CLAUDE.md` / `README.md` on `main`).
 
