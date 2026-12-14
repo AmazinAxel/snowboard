@@ -1,7 +1,7 @@
 # Trackpad: Azoteq TPS43-201A-S
 
 ## Choice
-TPS43-201A-S: 43×40 mm rounded rect, IQS572 controller, 2048×1792, I2C, 1.65–3.6 V, ZIF connector (HW rev 2), adhesive only/no overlay (option A). Mouser (in stock soon); Keycapsss ~€12 (unavailable at time of check). IQS572 is NRFND → buy a spare. Mounted beside right thumb cluster.
+TPS43-201A-S: 43×40 mm rounded rect, IQS572 controller, 2048×1792, I2C, 1.65–3.6 V, ZIF connector (HW rev 2), adhesive only/no overlay (option A). Mouser (in stock soon); Keycapsss ~€12 (unavailable at time of check). IQS572 is NRFND → buy a spare. Mounted on the right half over the left-only key block (below pinky/ring columns, outer bottom corner), overhanging the PCB edge.
 
 ## Connector
 6-pin ZIF, 0.5 mm pitch (Holykeebs guide; not stated in Azoteq text). Pinout per datasheet v1.06 (Aug 2025):

@@ -1,32 +1,49 @@
 ---
 name: kicad-cad
-description: Snowboard schematic/PCB (KiCad 10) and case CAD workflow. Use when editing pcb/*.kicad_sch, pcb/*.kicad_pcb, cad/v2/, or generating netlists/renders.
+description: Snowboard schematic/PCB (KiCad 10) and case CAD workflow. Use when editing pcb/*.kicad_sch, pcb/*.kicad_pcb, pcb/scripts/, cad/v2/, or generating netlists/renders/fab files.
 ---
 
 # Env
-Source once per Bash call: `. ~/.cache/snowlayer-dev/dev.sh` (root flake; venv `~/.cache/snowlayer-venv`).
-Regenerate: `nix print-dev-env --profile ~/.cache/snowlayer-dev/dev-profile > ~/.cache/snowlayer-dev/dev.sh`.
-
-Tools: `kicad-cli`, `python` (kicad-skip, skidl, build123d), `f3d`. MCP `kicad` server (own venv `~/.cache/kicad-mcp-venv`) for project/net/DRC queries.
-Not used: cadquery (OCP clash with build123d), atopile (nixpkgs build SIGILLs).
-Rebuild MCP venv: `uv venv -p <py3.12> ~/.cache/kicad-mcp-venv; VIRTUAL_ENV=... uv pip install --exclude-newer 2025-08-01 "kicad-mcp @ git+https://github.com/lamaalrajih/kicad-mcp"` (newer fastmcp/mcp break it).
-Design venv: `uv pip install kicad-skip skidl build123d`.
+Source once per Bash call: `. ~/.cache/snowlayer-dev/dev.sh >/dev/null 2>&1` (root flake).
+Missing/stale: `nix print-dev-env --profile ~/.cache/snowlayer-dev/dev-profile > ~/.cache/snowlayer-dev/dev.sh`.
+Two pythons (pcbnew SWIG is built for KiCad's py3.14):
+- `python` = CAD venv `~/.cache/snowlayer-venv` (3.12): build123d, kicad-skip, skidl, sexpdata, easyeda2kicad. Runs `gen_schematic.py`.
+- `kpy` = EDA venv `~/.cache/snowlayer-eda-venv` (3.14) + `pcbnew` on PYTHONPATH: kicad-python (kipy, live IPC), kicad-skip, pyyaml. Runs every board script.
+Rebuild venvs: `uv pip install kicad-skip skidl build123d sexpdata easyeda2kicad`; `VIRTUAL_ENV=$SNOW_EDA_VENV uv pip install kicad-python kicad-skip sexpdata pyyaml`.
+Tools on PATH: kicad-cli, freerouting, kikit, generate_interactive_bom, magick, pdftotext/pdfinfo, f3d, openEMS, wchisp, wlink, btmon.
+Not used: cadquery (OCP clash), atopile (SIGILL), KiCad MCP servers (scripts + kicad-cli verify beat them; see docs/pcb.md).
 
 # Truth
-`docs/` = source of truth (pinout.md, power.md, bom.md, pcb.md, mechanical.md). Schematic follows docs; on conflict, fix docs first and say so.
+`docs/` = source of truth. Schematic follows docs; on conflict fix docs first and say so. Datasheets: `docs/datasheets/*.pdf` (gitignored; `docs/datasheets/fetch.sh`). Read with `pages`, or `pdftotext -f N -l M`.
 
-# Schematic
-- Edit via kicad-skip scripts in `pcb/scripts/` (rerunnable, committed), not hand S-expr edits. Small one-offs: skip in `python -c`.
-- Every change: `kicad-cli sch erc --exit-code-violations pcb/snowboard.kicad_sch` then
-  `kicad-cli sch export netlist` and diff nets against `docs/pinout.md`.
-- Visual check: `kicad-cli sch export svg -o /tmp/sch pcb/snowboard.kicad_sch`; convert/crop before Read.
-- Symbols/footprints: project libs in `pcb/lib` (sym-lib-table, fp-lib-table). Prefer LCSC/JLC-stocked parts; record LCSC # in `LCSC` field.
+# Pipeline (all rerunnable, in order)
+| Step | Command | Notes |
+|---|---|---|
+| geometry | `pcb/scripts/ergogen.sh` | `pcb/ergogen/config.yaml` → `pcb/ergogen/out/` (points.yaml, outlines DXF). Ergogen runs via `bun x ergogen@4`. |
+| schematic | `python pcb/scripts/gen_schematic.py` | never hand-edit `.kicad_sch`. UUIDs deterministic (uuid5 of ref/pin) → regen keeps PCB links. |
+| board sync | `kpy pcb/scripts/build_board.py` | replaces GUI F8: adds missing footprints (staging row y=200), sets nets, LCSC/Populate fields, symbol paths. Never moves existing parts. `--refresh` after editing any `.kicad_mod` (keeps position/rotation/side). `--force` = recreate (destroys layout; ask first). |
+| keys + outline | `kpy pcb/scripts/place_keys.py` | SW refs at ergogen points via `KEYMAP`; replaces Edge.Cuts only. |
+| other parts | `kpy pcb/scripts/place_parts.py` | cluster in the electronics region (config.yaml rect + USB notch); region-local `PLACE` table. Fine moves: kipy live (GUI open, Preferences > Plugins > Enable API). |
+| route | `kpy pcb/scripts/autoroute.py` (run_in_background; minutes–hours) | writes `pcb/snowboard.routed.kicad_pcb`. Hand-route + lock antenna, USB pair, DC-DC loop, crystal first. GND = pour (ignored by default). Only after ALL parts placed. MCP `freerouting` = same engine. |
+| check | `pcb/scripts/check.sh` | gen sync, ERC, doc nets, DRC + parity, `check_layout.py`. |
+| fab | `pcb/scripts/fab.sh` | DRC gate, KiKit JLC gerbers/BOM/CPL (LCSC field), iBOM, STEP, renders → `pcb/fab/` (gitignored). |
 
-# PCB
-- `kicad-cli pcb drc --exit-code-violations --schematic-parity pcb/snowboard.kicad_pcb`.
-- Renders: `kicad-cli pcb render --side top -o /tmp/top.png ...`; crop before Read.
-- Fab: `kicad-cli pcb export gerbers/drill/pos`, BOM via `sch export bom`.
+Stop hook (`pcb/scripts/hook_stop.sh`) blocks finishing while `pcb/` is dirty and schematic != generator or ERC dirty.
+
+# Rules
+- Schematic layout = v1 style: `BLOCKS` (dashed rect + title) per function, stub + label per pin, GND = power symbol. New part → put it inside its block in `parts`, re-render, check overlaps.
+- DRC: board-wide edge clearance 0.3 lives in `pcb/snowboard.kicad_dru` (waivers: J1 mid-mount, AE1); kicad_pro min is 0 so rules can waive. No `#` comments in .kicad_dru.
+- Antenna footprint regenerated by `kpy pcb/scripts/make_antenna_fp.py`.
+- `check_layout.py` encodes docs/pcb.md placement rules (crystal/DC-DC distance, battery vs antenna, one SMD face, USB at edge, ANT keepout rule area). Change a limit only with docs/pcb.md.
+- New part: pick via MCP `pcbparts` (`jlc_search`, `library_type="no_fee"` for basic; `jlc_stock_check` live), import symbol/footprint/3D with `easyeda2kicad --full --lcsc_id=C… --output pcb/lib/snowboard`, set 3D paths `${KIPRJMOD}`, record LCSC in gen_schematic parts table.
+- Design review: kicad-happy plugin skills (`kicad`, `jlcpcb`, `emc`, `spice`, `datasheets`) — analysis only; edits still via scripts.
+
+# Visual checks (crop before Read)
+- Schematic: `kicad-cli sch export svg -o /tmp/sch pcb/snowboard.kicad_sch` → `magick /tmp/sch/*.svg -trim -resize 1400x /tmp/sch.png`.
+- Board: `kicad-cli pcb render --side top -w 1600 --height 1000 -o /tmp/top.png pcb/snowboard.kicad_pcb; magick /tmp/top.png -trim -resize 1000x /tmp/top_c.png`. Zoom: `-crop WxH+X+Y`.
+- 2D layers: `kicad-cli pcb export svg --layers F.Cu,B.Cu,Edge.Cuts …`.
 
 # CAD (cad/v2/)
-- build123d parametric scripts `cad/v2/*.py` → STEP + STL. Dims from `docs/mechanical.md` and board outline (`kicad-cli pcb export step`).
+- build123d scripts `cad/v2/*.py` → STEP + STL. Board body: `kicad-cli pcb export step --subst-models -o /tmp/b.step pcb/snowboard.kicad_pcb`; outline: `pcb/ergogen/out/outlines/board.dxf`.
+- MCP `build123d` for interactive modeling/measure/printability; commit the final model as a script.
 - Preview: `f3d --output /tmp/x.png --resolution 1200,900 file.step`; crop before Read.

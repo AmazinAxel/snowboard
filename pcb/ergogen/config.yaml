@@ -1,0 +1,112 @@
+# Snowboard v2 key geometry (docs/pcb.md § Key geometry). Cheapino stagger + thumb arc, Choc 17.5 x 17,
+# thumbs shifted inward to fit a <=100 x 100 PCB. Left half as drawn; right half = same PCB flipped.
+# 21 positions: 15 matrix + 3 thumbs + 3 "tp" keys (left only; trackpad overhangs there on the right half).
+# Origin = pinky bottom key. Ergogen y is up.
+# Build: pcb/scripts/ergogen.sh  -> pcb/ergogen/out/points/points.yaml + outlines/*.dxf
+meta:
+  engine: 4.1.0
+units:
+  kx: 17.5        # column pitch
+  ky: 17          # row pitch
+  capx: 17
+  capy: 16.5
+  # board copper keep-in per key (footprint pads reach x +-9.575, y -7.25..+0.95 KiCad) + 0.5 edge clearance
+  bx: 20.2
+points:
+  key:
+    spread: kx
+    padding: ky
+    width: capx
+    height: capy
+  zones:
+    matrix:
+      columns:
+        pinky:
+        ring.key.stagger: 8.93      # Cheapino 0.525 u
+        middle.key.stagger: 5.66    # 0.858 u
+        index.key.stagger: -5.66    # 0.525 u
+        inner.key.stagger: -2.27    # 0.392 u
+      rows:
+        bottom:
+        home:
+        top:
+    thumb:
+      # Cheapino thumb arc scaled (x 17.5/19.05, y 17/19.05), shifted 26.25 mm toward the pinky
+      key.spread: 0
+      columns:
+        near.key.adjust: {shift: [39.46, -12.69]}
+        home.key.adjust: {shift: [58.71, -13.83], rotate: -10}
+        far.key.adjust: {shift: [77.37, -18.93], rotate: -23}
+      rows:
+        cluster:
+    tp:
+      # left-only 3-key block on TP_SDA/TP_SCL/TP_RDY; right half: trackpad overhangs here, ZIF in the empty slot
+      key.spread: 0
+      columns:
+        a.key.adjust: {shift: [0, -17]}
+        b.key.adjust: {shift: [17.5, -17]}
+        c.key.adjust: {shift: [0, -34]}
+      rows:
+        lower:
+outlines:
+  keys:
+    - what: rectangle
+      where: true
+      size: [capx, capy]
+  board:
+    # per key: full row pitch, shifted up 2 mm so it covers the socket copper (upper part of the footprint)
+    - what: rectangle
+      where: /^(matrix|tp)_/
+      size: [bx, ky]
+      adjust.shift: [0, 2]
+    # thumbs: copper band only (footprint y -7.75..+1.45 KiCad = +3.15 center, 9.2 tall) so the rotated far thumb doesn't widen the board
+    - what: rectangle
+      where: /^thumb_/
+      size: [bx, 9.2]
+      adjust.shift: [0, 3.15]
+    # electronics strip right of the inner column + antenna corner above it (pcb/scripts/place_parts.py)
+    # (rectangles anchored at matrix_pinky_bottom = origin; centers absolute)
+    - what: rectangle        # antenna corner above inner/index columns: x 62..89.7, y 40..59.1
+      where: matrix_pinky_bottom
+      adjust.shift: [75.85, 49.55]
+      size: [27.7, 19.1]
+    - what: rectangle        # electronics strip: x 80..89.7, y -12..59.1
+      where: matrix_pinky_bottom
+      adjust.shift: [84.85, 23.55]
+      size: [9.7, 71.1]
+    # solid lower board: everything below the bottom row, under/around the thumbs (ZIF, battery JST,
+    # stiffness for the thumb arc): x 8..89.7, y -40.5..2.5 (overlaps bottom-row rects: no slits)
+    - what: rectangle
+      where: matrix_pinky_bottom
+      adjust.shift: [48.85, -19]
+      size: [81.7, 43]
+    # gap under the middle column's bottom key: x 26..44, y -1..8.1
+    - what: rectangle
+      where: matrix_pinky_bottom
+      adjust.shift: [35, 3.55]
+      size: [18, 9.1]
+    # top-edge pocket above the index column (between middle column and antenna corner): x 44..63, y 50..59.1
+    - what: rectangle
+      where: matrix_pinky_bottom
+      adjust.shift: [53.5, 54.55]
+      size: [19, 9.1]
+    # USB-C mid-mount notch (HCTL C5345941: 9.24 wide, 6.71 deep) in the top edge, J1 at x 53.5, opening +y
+    - what: rectangle
+      operation: subtract
+      where: matrix_pinky_bottom
+      adjust.shift: [53.5, 56.745]   # y 52.39 .. 61.1 (6.71 deep + 2 past the edge)
+      size: [9.24, 8.71]
+    # battery notch (LFP602037 20 x 37 + 0.5 clearance), open at the bottom edge under the thumb arc:
+    # cell sits in the PCB plane; x 28..66, y -40.5..-19.5 (thumb socket copper ends ~ -16)
+    - what: rectangle
+      operation: subtract
+      where: matrix_pinky_bottom
+      adjust.shift: [47, -31]
+      size: [38, 23]                  # extends 2 past the bottom edge (no sliver)
+    # trim the corner below the far thumb along its courtyard bottom edge (local y -8.5, from its lower-left
+    # courtyard corner x -8.75, which lands on the battery notch edge x 66): whole footprint stays on board
+    - what: rectangle
+      operation: subtract
+      where: thumb_far_cluster
+      adjust.shift: [20.625, -28.5]
+      size: [58.75, 40]

@@ -1,0 +1,9 @@
+(version 1)
+(rule "edge_clearance_default_0p3_see_docs_pcb_md"
+  (constraint edge_clearance (min 0.3mm)))
+(rule "usb_c_midmount_edge_J1_pads_hug_notch_C5345941"
+  (constraint edge_clearance (min 0mm))
+  (condition "A.memberOfFootprint('J1') || B.memberOfFootprint('J1')"))
+(rule "pcb_antenna_on_board_edge_AE1_TI_SWRA117D"
+  (constraint edge_clearance (min 0mm))
+  (condition "A.memberOfFootprint('AE1') || B.memberOfFootprint('AE1')"))

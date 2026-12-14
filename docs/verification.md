@@ -36,7 +36,7 @@
 | 7 | Cell availability (LTOPOW LFP602037 + PCM + JST, small qty) and charge rating ≥0.8C | email supplier |
 | 8 | Host controller accepts 7.5 ms in practice | `btmon` |
 | 9 | 4.7 µF on CN3058E VIN instead of 1 µF; shared VDD33/BAT cap | bench (hot-plug) |
-| 10 | JLC basic/extended status + stock of crystal, inductor, USB-C, passives | JLC parts search at BOM time |
+| 10 | ~~JLC basic/extended status + stock~~ checked 2026-12-11 via pcbparts (all in stock; see bom.md). Recheck at order time | `jlc_stock_check` |
 | 11 | CN3058E 3.6 V CV ±1.5% vs CH592 3.6 V operating max | expected fine (abs max 4.2 V); observe on bench |
 
 ## Prototype test list

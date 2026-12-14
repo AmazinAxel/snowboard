@@ -15,7 +15,7 @@ C on WCH EVT SDK (openwch/ch592). Not Rust (closed BLE lib linking + BLE/RF coex
 ## Structure (planned)
 | Module | Job |
 |---|---|
-| `keys` | 22/19 GPIO inputs, pull-up, edge interrupt wake, eager per-key debounce |
+| `keys` | 21/18 GPIO inputs, pull-up, edge interrupt wake, eager per-key debounce |
 | `keymap` | layers, combos, home-row mods; L/R maps; side byte from DataFlash |
 | `hid_ble` | left: HID over GATT, bonding/security (`security.md`), battery service (both halves' levels), conn params per OS |
 | `hid_usb` | left wired mode, HID only in production; CDC logging dev builds only |

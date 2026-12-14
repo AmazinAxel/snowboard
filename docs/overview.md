@@ -17,21 +17,21 @@ v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: 
 |---|---|---|
 | MCU | WCH CH592X (QFN32, 24 GPIO, BLE 5.4, USB FS), one per half | `mcu.md` |
 | Matrix | None. Direct pin, every key = own GPIO, no diodes | `pinout.md` |
-| Keys | Left 22, right 19 + trackpad = 41 | `pinout.md` |
+| Keys | Left 21, right 18 + trackpad = 39 | `pinout.md` |
 | Host link | BLE HID from left half; USB HID wired fallback on left | `radio.md` |
 | Split link | WCH 2.4G RF_PHY (inside BLE lib), left listens in windows after BLE events, AES-128-CCM | `radio.md`, `security.md` |
 | Clock | No 32 kHz crystal on either half (internal LSI); 32 MHz HSE crystal required | `radio.md` |
 | Power | LiFePO4 cell direct to VDD (no LDO), CN3058E linear charger from USB-C VBUS | `power.md` |
 | Off switch | None. Firmware shutdown (0.3 µA) | `power.md` |
 | Trackpad | Azoteq TPS43-201A-S (IQS572), I2C + RDY, right half | `trackpad.md` |
-| Switches | Kailh Choc v1 (Ambients silent), Choc v1 hotswap sockets, 18×17 mm spacing | `mechanical.md` |
+| Switches | Kailh Choc v1 (Ambients silent), Choc v1 hotswap sockets, 17.5×17 mm pitch, Cheapino-derived stagger + thumb arc | `mechanical.md` |
 | PCB | One reversible PCB for both halves, all SMD on one face, JLC assembly | `pcb.md` |
 | Case | PCB + 3D-printed bottom plate (battery pocket); printed/resin keycaps; printed trackpad overlay | `mechanical.md` |
 | Firmware | C on WCH EVT SDK (openwch/ch592), Makefile, no MounRiver | `firmware.md` |
 | CAD | KiCad (project in `pcb/`) | `pcb.md` |
 
 ## Layout
-Per half: 3×5 grid + 3 thumbs + 1 pinky key = 19. Left adds 3 keys in the area that is the trackpad on the right (beside left thumb, incl. one above the thumb cluster) = 22. Right: 19 + TPS43 beside right thumb cluster. Exact positions/stagger/splay: open (see `pcb.md`).
+Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10°/−23° thumb arc, shifted inward to fit 100×100 PCB). Left adds a 3-key block under pinky/ring columns on the TP nets = 21. Right: 18 + TPS43, trackpad may overhang PCB edge. Coordinates: `pcb.md` § Key geometry.
 
 ## Repo (v2 paths; v1 paths `conifer/`, `kicad/`, `cad/*.stl`, `jlcpcb/` untouched)
 | Path | What |

@@ -41,5 +41,8 @@
 ## Parts
 - Crystal C9009: https://www.lcsc.com/product-detail/Crystals_YXC-Crystal-Oscillators-X322532MOB4SI_C9009.html
 - ZIF C2856827: https://www.lcsc.com/product-detail/C2856827.html
-- USB-C 16P candidates: C168689, C5345941, C3020046 (LCSC)
+- USB-C 16P: C5345941 picked (candidates C168689, C3020046)
+- Inductor: C54620320 (AHW2012FQ100MTF)
+- PCB antenna: TI SWRA117D https://www.ti.com/lit/an/swra117d/swra117d.pdf
+- WCH CH592 mouse reference schematic: openwch/ch592 `Application/8K_PollingRateWirelessMouse/hardware/CH592F-3MODE-MS-T0-1v2.pdf`
 - Switches: https://lowprokb.ca/products/ambients-silent-choc-switches?variant=44873446391972

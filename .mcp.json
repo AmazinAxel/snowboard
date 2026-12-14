@@ -1,13 +1,21 @@
 {
   "mcpServers": {
-    "kicad": {
+    "pcbparts": {
+      "type": "http",
+      "url": "https://pcbparts.dev/mcp"
+    },
+    "freerouting": {
       "command": "bash",
-      "env": {
-        "KICAD_SEARCH_PATHS": "/home/alec/Projects/snowboard/pcb"
-      },
       "args": [
         "-c",
-        ". ~/.cache/snowlayer-dev/dev.sh >&2; unset PYTHONPATH VIRTUAL_ENV; exec ~/.cache/kicad-mcp-venv/bin/kicad-mcp"
+        ". ~/.cache/snowlayer-dev/dev.sh >/dev/null 2>&1; exec freerouting --gui.enabled=false --api_server.enabled=true --api_server.authentication.enabled=false --mcp_server.enabled=true --mcp_server.authentication.enabled=false --mcp_server.stdio=true"
+      ]
+    },
+    "build123d": {
+      "command": "bash",
+      "args": [
+        "-c",
+        ". ~/.cache/snowlayer-dev/dev.sh >/dev/null 2>&1; unset VIRTUAL_ENV; exec uv tool run --python 3.12 build123d-mcp@latest"
       ]
     }
   }

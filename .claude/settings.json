@@ -1,0 +1,16 @@
+{
+  "extraKnownMarketplaces": {
+    "kicad-happy": {
+      "source": { "source": "github", "repo": "aklofas/kicad-happy" }
+    }
+  },
+  "enabledPlugins": {
+    "kicad-happy@kicad-happy": true
+  },
+  "enabledMcpjsonServers": ["pcbparts", "freerouting", "build123d"],
+  "hooks": {
+    "Stop": [
+      { "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/pcb/scripts/hook_stop.sh", "timeout": 120 } ] }
+    ]
+  }
+}

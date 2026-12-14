@@ -61,17 +61,22 @@ PIN_TYPES = {
         "~{DONE}": "open_collector", "~{CHRG}": "open_collector"}.get(name, "input"),
     "snowboard:X322532MOB4SI": lambda num, name: "passive",
     "snowboard:FPC-05FB-6PH20": lambda num, name: "passive",
+    "snowboard:HC-TYPEC-16P-MM0.54-5A-01": lambda num, name: "passive",
 }
 
-def u():
-    return str(uuid.uuid4())
+_NS = uuid.UUID("6f1d3c52-6a0e-4b0b-9d55-5b2f0d1e7a10")
+def u(key):
+    """Deterministic: same key -> same UUID, so regen keeps PCB footprint links (schematic parity)."""
+    return str(uuid.uuid5(_NS, key))
+
 
 # ---------------------------------------------------------------- design
-# (ref, lib_id, value, footprint, lcsc, populate, x, y, {pin_number: net or None(=no connect)})
-MCU_KEY_PINS = {  # pin number -> GPIO name; 19 key pins (pinout.md: 24 GPIO - USB(2) - TP(3))
+# Layout mirrors v1: dashed functional blocks with titles, short wire stub + net label on every
+# pin, GND as power symbols. Positions in mm on A3; everything snapped to the 1.27 grid.
+MCU_KEY_PINS = {  # pin number -> GPIO name; 18 key pins (pinout.md: 24 GPIO - USB(2) - TP(3) - 1 spare)
     "26": "PA4", "27": "PA5", "7": "PA6", "8": "PA7", "9": "PA8", "10": "PA9",
     "1": "PA10", "32": "PA11", "31": "PA12", "30": "PA13", "29": "PA14", "28": "PA15",
-    "3": "PB0", "18": "PB4", "2": "PB6", "17": "PB7", "14": "PB12",
+    "3": "PB0", "18": "PB4", "2": "PB6", "17": "PB7",
     "20": "PB22", "19": "PB23",
 }
 mcu_nets = {
@@ -80,6 +85,7 @@ mcu_nets = {
     "22": "XI", "21": "XO", "24": "ANT",
     "16": "USB_DN", "15": "USB_DP",
     "12": "TP_SDA", "11": "TP_SCL", "13": "TP_RDY",
+    "14": None,  # PB12 spare (pinky key dropped for the 100x100 layout)
 }
 mcu_nets.update({n: f"KEY_{g}" for n, g in MCU_KEY_PINS.items()})
 
@@ -87,76 +93,108 @@ FP_R = "Resistor_SMD:R_0402_1005Metric"
 FP_C = "Capacitor_SMD:C_0402_1005Metric"
 FP_SW = "snowboard:SW_Choc_v1_Hotswap_Reversible"
 
-parts = [
-    ("U1", "snowboard:CH592X_C42442063", "CH592X", "snowboard:QFN-32_L4.0-W4.0-P0.40-BL-EP2.8", "C42442063", "LR", 200, 120, mcu_nets),
-    ("Y1", "snowboard:X322532MOB4SI", "32MHz 12pF", "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL", "C9009", "LR", 300, 60,
-        {"1": "XI", "3": "XO", "2": "GND", "4": "GND"}),
-    ("L1", "Device:L", "10uH", "Inductor_SMD:L_0805_2012Metric", "C1046", "LR", 60, 50, {"1": "VSW", "2": "VDCI"}),
-    ("C1", "Device:C", "4.7uF", FP_C, "C23733", "LR", 80, 50, {"1": "VDCI", "2": "GND"}),
-    ("C2", "Device:C", "2.2uF", FP_C, "C12530", "LR", 100, 50, {"1": "VINTA", "2": "GND"}),
-    ("C3", "Device:C", "4.7uF", FP_C, "C23733", "LR", 120, 50, {"1": "BAT", "2": "GND"}),
-    ("AE1", "Device:Antenna", "PCB antenna", "", "", "LR", 300, 90, {"1": "ANT"}),
-    # Charger (power.md)
-    ("U2", "snowboard:CN3058E", "CN3058E", "snowboard:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3", "C112011", "LR", 80, 200,
-        {"1": "GND", "2": "ISET", "3": "GND", "4": "VBUS", "5": "BAT", "6": None, "7": None, "8": "BAT", "9": "GND"}),
-    ("R1", "Device:R", "5.1k", FP_R, "C25905", "LR", 50, 230, {"1": "ISET", "2": "GND"}),
-    ("C4", "Device:C", "4.7uF", FP_C, "C23733", "LR", 120, 230, {"1": "VBUS", "2": "GND"}),
-    # Battery
-    ("J2", "Connector_Generic:Conn_01x02", "LiFePO4 +/-", "Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal", "C160402", "LR", 150, 230,
-        {"1": "BAT", "2": "GND"}),
-    # USB-C (pcb.md)
-    ("J1", "Connector:USB_C_Receptacle_USB2.0_16P", "USB-C", "Connector_USB:USB_C_Receptacle_HCTL_HC-TYPE-C-16P-01A", "C5345941", "LR", 60, 120,
-        {"A1": "GND", "B1": "GND", "A12": "GND", "B12": "GND", "SH": "GND",
-         "A4": "VBUS", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS",
-         "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN",
-         "A8": None, "B8": None}),
-    ("R2", "Device:R", "5.1k", FP_R, "C25905", "LR", 110, 110, {"1": "CC1", "2": "GND"}),
-    ("R3", "Device:R", "5.1k", FP_R, "C25905", "LR", 125, 110, {"1": "CC2", "2": "GND"}),
-    # Trackpad (right only, trackpad.md v1.06 pinout)
-    ("J3", "snowboard:FPC-05FB-6PH20", "TPS43 ZIF", "snowboard:FPC-SMD_6P-P0.50_FPC-05FB-6PH20", "C2856827", "R", 330, 160,
-        {"1": "TP_RDY", "2": None, "3": "GND", "4": "BAT", "5": "TP_SCL", "6": "TP_SDA", "7": None, "8": None}),
-    ("R4", "Device:R", "5.1k", FP_R, "C25905", "R", 300, 150, {"1": "BAT", "2": "TP_SCL"}),
-    ("R5", "Device:R", "5.1k", FP_R, "C25905", "R", 300, 175, {"1": "BAT", "2": "TP_SDA"}),
-    # Power flags
-    ("#FLG1", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 30, 270, {"1": "GND"}),
-    ("#FLG2", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 50, 270, {"1": "VBUS"}),
-    ("#FLG3", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 70, 270, {"1": "VDCI"}),
-    ("#FLG4", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 90, 270, {"1": "VINTA"}),
+# (title, x0, y0, x1, y1)
+BLOCKS = [
+    ("MCU (CH592X) + DC-DC, crystal, antenna", 15, 20, 215, 120),
+    ("USB-C", 220, 20, 305, 80),
+    ("Charger (CN3058E, 3.6 V CV)", 310, 20, 405, 80),
+    ("Battery (LiFePO4)", 220, 85, 270, 120),
+    ("Power flags", 275, 85, 335, 120),
+    ("Trackpad ZIF (right half only)", 340, 85, 405, 150),
+    ("Keys: direct pin, GPIO -> switch -> GND (MCU pull-up). SW19-21 left only (TP nets)", 15, 125, 335, 185),
 ]
 
-# Keys: 19 on both halves + 3 left-only on the TP nets. Switch to GND, MCU pull-up.
+parts = [
+    # MCU block
+    ("U1", "snowboard:CH592X_C42442063", "CH592X", "snowboard:QFN-32_L4.0-W4.0-P0.40-BL-EP2.8", "C42442063", "LR", 115, 55, mcu_nets),
+    ("L1", "Device:L", "10uH 410mA", "Inductor_SMD:L_0805_2012Metric", "C54620320", "LR", 30, 105, {"1": "VSW", "2": "VDCI"}),
+    ("C1", "Device:C", "4.7uF", FP_C, "C23733", "LR", 50, 105, {"1": "VDCI", "2": "GND"}),
+    ("C2", "Device:C", "2.2uF", FP_C, "C12530", "LR", 70, 105, {"1": "VINTA", "2": "GND"}),
+    ("C3", "Device:C", "4.7uF", FP_C, "C23733", "LR", 90, 105, {"1": "BAT", "2": "GND"}),
+    ("Y1", "Device:Crystal_GND24", "32MHz 12pF", "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL", "C9009", "LR", 135, 105,
+        {"1": "XI", "3": "XO", "2": "GND", "4": "GND"}),
+    ("AE1", "Device:Antenna_Shield", "2.4GHz IFA (TI SWRA117D)", "snowboard:ANT_IFA_TI_SWRA117D", "", "LR", 185, 100,
+        {"1": "ANT", "2": "GND"}),
+    # USB-C (pcb.md): HCTL mid-mount, 0.54 mm sink, board cutout in footprint
+    ("J1", "snowboard:HC-TYPEC-16P-MM0.54-5A-01", "USB-C", "snowboard:USB-C-SMD_HC-TYPE-C-16P-CB0.8", "C5345941", "LR", 245, 50,
+        {"A1B12": "GND", "B1A12": "GND", "0": "GND", "A4B9": "VBUS", "B4A9": "VBUS",
+         "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN",
+         "A8": None, "B8": None}),
+    ("R2", "Device:R", "5.1k", FP_R, "C25905", "LR", 280, 50, {"1": "CC1", "2": "GND"}),
+    ("R3", "Device:R", "5.1k", FP_R, "C25905", "LR", 295, 50, {"1": "CC2", "2": "GND"}),
+    # Charger (power.md)
+    ("U2", "snowboard:CN3058E", "CN3058E", "snowboard:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3", "C112011", "LR", 345, 50,
+        {"1": "GND", "2": "ISET", "3": "GND", "4": "VBUS", "5": "BAT", "6": None, "7": None, "8": "BAT", "9": "GND"}),
+    ("R1", "Device:R", "5.1k", FP_R, "C25905", "LR", 380, 50, {"1": "ISET", "2": "GND"}),
+    ("C4", "Device:C", "4.7uF", FP_C, "C23733", "LR", 395, 50, {"1": "VBUS", "2": "GND"}),
+    # Battery
+    ("J2", "Connector_Generic:Conn_01x02", "LiFePO4 +/-", "Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal", "C160402", "LR", 255, 102,
+        {"1": "BAT", "2": "GND"}),
+    # Trackpad (right only, trackpad.md v1.06 pinout)
+    ("J3", "Connector_Generic:Conn_01x08", "TPS43 ZIF", "snowboard:FPC-SMD_6P-P0.50_FPC-05FB-6PH20", "C2856827", "R", 360, 118,
+        {"1": "TP_RDY", "2": None, "3": "GND", "4": "BAT", "5": "TP_SCL", "6": "TP_SDA", "7": None, "8": None}),
+    ("R4", "Device:R", "5.1k", FP_R, "C25905", "R", 382, 118, {"1": "BAT", "2": "TP_SCL"}),
+    ("R5", "Device:R", "5.1k", FP_R, "C25905", "R", 397, 118, {"1": "BAT", "2": "TP_SDA"}),
+    # Power flags
+    ("#FLG1", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 285, 105, {"1": "GND"}),
+    ("#FLG2", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 300, 105, {"1": "VBUS"}),
+    ("#FLG3", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 315, 105, {"1": "VDCI"}),
+    ("#FLG4", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 330, 105, {"1": "VINTA"}),
+]
+
+# Keys: 18 on both halves + 3 left-only on the TP nets. Switch to GND, MCU pull-up. 2 rows x 11.
 keys = [(f"KEY_{g}", "LR") for g in MCU_KEY_PINS.values()] + [("TP_SDA", "L"), ("TP_SCL", "L"), ("TP_RDY", "L")]
 for i, (net, pop) in enumerate(keys):
-    x = 40 + (i % 11) * 30
-    y = 300 + (i // 11) * 30
+    x = 40 + (i % 11) * 28
+    y = 145 + (i // 11) * 25
     parts.append((f"SW{i+1}", "Switch:SW_Push", net.removeprefix("KEY_"), FP_SW, "", pop, x, y, {"1": net, "2": "GND"}))
 
 # ---------------------------------------------------------------- emit
+STUB = 2.54
+OUTWARD = {0: (-1, 0), 180: (1, 0), 270: (0, -1), 90: (0, 1)}   # pin angle (toward body) -> away from body, sheet coords
+GND_ROT = {(0, 1): 0, (1, 0): 90, (0, -1): 180, (-1, 0): 270}     # power:GND body direction -> symbol rotation
+
 def q(s):
     return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
-def prop(name, val, x, y, hide=False):
+def g(v):
+    return round(v / 1.27) * 1.27
+
+def prop(name, val, x, y, hide=False, left=False):
     h = " (hide yes)" if hide else ""
-    return f'(property {q(name)} {q(val)} (at {x:.2f} {y:.2f} 0) (effects (font (size 1.27 1.27)){h}))'
+    j = " (justify left)" if left else ""
+    return f'(property {q(name)} {q(val)} (at {x:.2f} {y:.2f} 0) (effects (font (size 1.27 1.27)){j}){h})'
+
+def symbol(ref, lib_id, X, Y, rot, fields, pins, root, in_bom=True, on_board=None):
+    pin_uuids = " ".join(f'(pin {q(pn)} (uuid {q(u(f"pin:{ref}:{pn}"))}))' for pn, *_ in pins)
+    b = "yes" if in_bom else "no"
+    ob = b if on_board is None else ("yes" if on_board else "no")
+    return (f'(symbol (lib_id {q(lib_id)}) (at {X:.2f} {Y:.2f} {rot}) (unit 1) (exclude_from_sim no) '
+            f'(in_bom {b}) (on_board {ob}) (dnp no) (uuid {q(u(f"sym:{ref}"))}) ' + " ".join(fields) + " " + pin_uuids +
+            f' (instances (project {q(PROJECT)} (path {q("/" + root)} (reference {q(ref)}) (unit 1)))))')
 
 def main():
-    root = u()
+    root = u("root")
     lib_syms, used = [], {}
-    for p in parts:
-        if p[1] not in used:
-            s = get_symbol(p[1])
-            if p[1] in PIN_TYPES:
-                fn = PIN_TYPES[p[1]]
-                for num, name, *_ , node in pins_of(s):
+    for lib_id in [p[1] for p in parts] + ["power:GND"]:
+        if lib_id not in used:
+            s = get_symbol(lib_id)
+            if lib_id in PIN_TYPES:
+                fn = PIN_TYPES[lib_id]
+                for num, name, *_, node in pins_of(s):
                     node[1] = SYM(fn(num, name))
-            used[p[1]] = s
+            used[lib_id] = s
             lib_syms.append(S.dumps(s))
+    gnd_pins = pins_of(used["power:GND"])
 
-    out = []
+    out, npwr = [], 0
+    for title, x0, y0, x1, y1 in BLOCKS:
+        out.append(f'(rectangle (start {x0} {y0}) (end {x1} {y1}) (stroke (width 0) (type dash)) (fill (type none)) (uuid {q(u(f"blk:{title}"))}))')
+        out.append(f'(text {q(title)} (exclude_from_sim no) (at {x0 + 1.27} {y0 + 3.81} 0) (effects (font (size 2 2) (bold yes)) (justify left bottom)) (uuid {q(u(f"txt:{title}"))}))')
+
     for ref, lib_id, value, fp, lcsc, pop, X, Y, nets in parts:
-        X, Y = round(X / 2.54) * 2.54, round(Y / 2.54) * 2.54
-        sym = used[lib_id]
-        pins = pins_of(sym)
+        X, Y = g(X), g(Y)
+        pins = pins_of(used[lib_id])
         pin_nums = {pn for pn, *_ in pins}
         missing = set(nets) - pin_nums
         if missing:
@@ -165,32 +203,48 @@ def main():
         if unassigned:
             sys.exit(f"{ref}: pins without net or NC: {sorted(unassigned)}")
         is_power = ref.startswith("#")
+        passive = lib_id in ("Device:C", "Device:R", "Device:L")
+        top = Y - max([py for _, _, _, py, *_ in pins] + [2.54]) - 2.54
+        bot = Y - min([py for _, _, _, py, *_ in pins] + [-2.54]) + 2.54
+        rx, ry, vx, vy = (X + 2.54, Y - 1.27, X + 2.54, Y + 1.27) if passive else (X, top, X, bot)
+        if lib_id == "snowboard:CH592X_C42442063":
+            ry, vy = Y - 24, Y - 26.5
         fields = [
-            prop("Reference", ref, X, Y - 6, hide=is_power),
-            prop("Value", value, X, Y + 6, hide=is_power),
+            prop("Reference", ref, rx, ry, hide=is_power, left=passive),
+            prop("Value", value, vx, vy, hide=is_power or ref.startswith("SW"), left=passive),
             prop("Footprint", fp, X, Y, hide=True),
             prop("Datasheet", "", X, Y, hide=True),
         ]
         if lcsc:
             fields.append(prop("LCSC", lcsc, X, Y, hide=True))
         if pop:
-            fields.append(prop("Populate", pop, X, Y + 8, hide=(pop == "LR")))
-        pin_uuids = " ".join(f'(pin {q(pn)} (uuid {q(u())}))' for pn, *_ in pins)
-        out.append(
-            f'(symbol (lib_id {q(lib_id)}) (at {X:.2f} {Y:.2f} 0) (unit 1) (exclude_from_sim no) '
-            f'(in_bom {"no" if is_power else "yes"}) (on_board {"no" if is_power else "yes"}) (dnp no) (uuid {q(u())}) '
-            + " ".join(fields) + " " + pin_uuids +
-            f' (instances (project {q(PROJECT)} (path {q("/" + root)} (reference {q(ref)}) (unit 1)))))'
-        )
+            fields.append(prop("Populate", pop, X + 2.54, Y + 7.62, hide=(pop == "LR")))
+        copper_only = ref.startswith("AE")  # PCB antenna = copper, no BOM line
+        out.append(symbol(ref, lib_id, X, Y, 0, fields, pins, root, in_bom=not (is_power or copper_only), on_board=not is_power))
         for pn, _name, px, py, ang, _node in pins:
             x, y = X + px, Y - py
             net = nets[pn]
             if net is None:
-                out.append(f'(no_connect (at {x:.2f} {y:.2f}) (uuid {q(u())}))')
+                out.append(f'(no_connect (at {x:.2f} {y:.2f}) (uuid {q(u(f"nc:{ref}:{pn}"))}))')
                 continue
+            dx, dy = OUTWARD[ang % 360]
+            if net == "GND":
+                stub = 0 if (dx, dy) == (0, 1) else STUB
+                ex, ey = x + dx * stub, y + dy * stub
+                if stub:
+                    out.append(f'(wire (pts (xy {x:.2f} {y:.2f}) (xy {ex:.2f} {ey:.2f})) (stroke (width 0) (type default)) (uuid {q(u(f"w:{ref}:{pn}"))}))')
+                npwr += 1
+                pref = f"#PWR{npwr:03d}"
+                pf = [prop("Reference", pref, ex, ey, hide=True), prop("Value", "GND", ex, ey + 3.5, hide=dy == 0),
+                      prop("Footprint", "", ex, ey, hide=True), prop("Datasheet", "", ex, ey, hide=True)]
+                out.append(symbol(f"{pref}@{ref}:{pn}", "power:GND", ex, ey, GND_ROT[(dx, dy)], pf, gnd_pins, root, in_bom=False)
+                           .replace(f'(reference {q(f"{pref}@{ref}:{pn}")})', f'(reference {q(pref)})'))
+                continue
+            ex, ey = x + dx * STUB, y + dy * STUB
+            out.append(f'(wire (pts (xy {x:.2f} {y:.2f}) (xy {ex:.2f} {ey:.2f})) (stroke (width 0) (type default)) (uuid {q(u(f"w:{ref}:{pn}"))}))')
             la = (ang + 180) % 360
             just = "right" if la in (180, 270) else "left"
-            out.append(f'(label {q(net)} (at {x:.2f} {y:.2f} {la}) (effects (font (size 1.27 1.27)) (justify {just} bottom)) (uuid {q(u())}))')
+            out.append(f'(label {q(net)} (at {ex:.2f} {ey:.2f} {la}) (effects (font (size 1.27 1.27)) (justify {just} bottom)) (uuid {q(u(f"lbl:{ref}:{pn}"))}))')
 
     doc = (
         f'(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0") (uuid {q(root)}) (paper "A3") '
@@ -199,7 +253,7 @@ def main():
         ' (sheet_instances (path "/" (page "1"))) (embedded_fonts no))'
     )
     (ROOT / "snowboard.kicad_sch").write_text(doc + "\n")
-    print(f"wrote {len(parts)} symbols")
+    print(f"wrote {len(parts)} symbols, {npwr} GND symbols")
 
 if __name__ == "__main__":
     main()
