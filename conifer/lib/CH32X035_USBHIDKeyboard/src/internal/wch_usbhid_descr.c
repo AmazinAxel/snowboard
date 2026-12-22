@@ -106,7 +106,7 @@ __attribute__((aligned(4))) const uint8_t wch_usbhid_CfgDescr[] = {
     0x07, 0x05,                     // bLength, ENDPOINT
     USB_ENDP_ADDR_EP1_IN,           // bEndpointAddress (0x81)
     USB_ENDP_TYPE_INTER,            // bmAttributes (Interrupt)
-    0x40, 0x00,                     // wMaxPacketSize (64 bytes)
+    EP1_SIZE, 0x00,                 // wMaxPacketSize (8 bytes, boot report)
     0x01                            // bInterval (1ms - Fastest)
 };
 

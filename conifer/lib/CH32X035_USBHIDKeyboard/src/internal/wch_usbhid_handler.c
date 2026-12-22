@@ -1,13 +1,15 @@
 #include "wch_usbhid_internal.h"
 #include <string.h>
 
-volatile uint8_t  USB_SetupReq, USB_SetupTyp, USB_Config, USB_Addr, USB_ENUM_OK;
-volatile uint16_t USB_SetupLen;
-const uint8_t*    USB_pDescr;
+// Only USB_ENUM_OK is shared with thread code; the rest live in the ISR.
+static uint8_t   USB_SetupReq, USB_SetupTyp, USB_Config, USB_Addr;
+volatile uint8_t USB_ENUM_OK;
+static uint16_t  USB_SetupLen;
+static const uint8_t* USB_pDescr;
 
 // HID State
-volatile uint8_t hidIdleRate = 0;
-volatile uint8_t hidProtocol = 1;
+static uint8_t hidIdleRate = 0;
+static uint8_t hidProtocol = 1;
 volatile uint8_t wch_hid_ep1_complete = 1; // Sync flag
 
 // Internal Init (Using EP1 - Standard Keyboard)

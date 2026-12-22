@@ -7,7 +7,7 @@
 #include <ch32x035.h>
 
 #define EP0_SIZE 64
-#define EP1_SIZE 64 
+#define EP1_SIZE 8   // boot keyboard report is 8 bytes
 
 // Buffer externs
 extern __attribute__((aligned(4))) unsigned char wch_usbhid_EP0_buffer[];
