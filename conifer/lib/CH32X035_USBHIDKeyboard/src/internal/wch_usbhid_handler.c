@@ -218,20 +218,13 @@ static inline void USB_EP0_OUT(void) {
   }
 }
 
-// Write to Endpoint 1. Waits only for the previous transfer, not this one: the
-// report is copied into the EP buffer, so the caller can carry on scanning
-// while the host polls it out.
+// Write to Endpoint 1. Never blocks: if the previous report is still waiting
+// for the host to poll it, return 0 and the caller retries on its next scan
+// (main.cpp keeps the report pending). Waiting here stalled the scan for up to
+// a full 1ms poll interval on every change. Returns len once queued.
 uint32_t USB_write(const uint8_t* buf, uint32_t len) {
-    if(!USB_ENUM_OK) return 0;
+    if(!USB_ENUM_OK || !wch_hid_ep1_complete) return 0;
     if(len > EP1_SIZE) len = EP1_SIZE;
-
-    // Wait for buffer to be free. On timeout (host suspended, stopped polling)
-    // overwrite it anyway rather than hang the scan.
-    uint32_t timeout = 5000000;
-    while(!wch_hid_ep1_complete) {
-        if(--timeout == 0) break;
-        if(!USB_ENUM_OK) return 0;
-    }
 
     wch_hid_ep1_complete = 0; // Mark busy
 
