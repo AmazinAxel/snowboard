@@ -32,9 +32,16 @@ PLACE = {
     "J1": (-1.5, 48.63, 180),
     "R2": (4.0, 44.3, 0),       # CC1
     "R3": (-7.0, 44.3, 180),      # CC2
-    # Power: cell -> Q1 -> charger in the gap below the ring/middle columns, next to the battery corner
+    # Power: cell -> protection -> Q1 -> charger in the gap below the ring/middle columns, next to the battery corner
     "J4": (14.0, -4.2, 0),       # wire pads (+ left, - right)
-    "Q1": (28.8, -1.6, 180),
+    # Cell protection: minus lead J4 -> Q2 -> GND, gates straight across to U3; plus lead J4 -> F1 -> Q1. Courtyards touch: no slack here
+    "F1": (16.5, -1.5, 0),
+    "Q2": (22.29, -4.88, 0),
+    "U3": (27.18, -4.88, 0),
+    "C6": (21.65, -2.25, 180),   # VDD to CELL_N
+    "R6": (25.1, -2.25, 180),    # VDD
+    "R7": (25.99, -7.5, 0),      # CS
+    "Q1": (28.8, -1.3, 180),
     "U2": (35.8, 1.2, 180),
     "C5": (31.6, -2.4, 270),     # BAT
     "C4": (31.6, 4.2, 90),       # VBUS

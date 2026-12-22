@@ -21,9 +21,11 @@ VIA, DRILL = 0.6, 0.3
 RF_AREA = (72.6, 51.67, 89.7, 59.1)   # ergogen mm: no copper but AE1, up to the board edges
 # text, x, y, layer, size, rotation. Battery polarity only: the rest of the silk is art (pcb/silk/art.svg).
 SILK = [
-    ("+", 14.0, -2.2, "F", 1.5, 0), ("-", 18.2, -2.2, "F", 1.5, 0),
-    ("+", 14.0, -2.2, "B", 1.5, 0), ("-", 18.2, -2.2, "B", 1.5, 0),
+    ("+", 14.0, -6.9, "F", 1.5, 0), ("-", 18.2, -6.9, "F", 1.5, 0),
+    ("+", 14.0, -6.9, "B", 1.5, 0), ("-", 18.2, -6.9, "B", 1.5, 0),
 ]
+# part refs in the packed cell-protection corner, moved off neighbouring pads (ergogen mm)
+REFS = {"F1": (16.5, 0.2), "C6": (21.65, -0.3), "R6": (25.1, -0.3), "Q2": (22.3, -7.4), "R7": (28.6, -7.5), "U3": (31.0, -5.2)}
 
 def xy(p):  # KiCad position -> ergogen mm
     return pcbnew.ToMM(p.x) - ORIGIN[0], ORIGIN[1] - pcbnew.ToMM(p.y)
@@ -183,6 +185,8 @@ def main():
     for f in b.GetFootprints():
         if f.GetReference()[0] in "A":
             f.Reference().SetLayer(pcbnew.F_Fab)
+    for r, at in REFS.items():
+        b.FindFootprintByReference(r).Reference().SetPosition(mm(*at))
     for s, x, y, side, size, rot in SILK:
         t = pcbnew.PCB_TEXT(b)
         t.SetText(s); t.SetLayer(pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS); t.SetMirrored(side == "B")

@@ -22,7 +22,7 @@ HW = (0.1, 0.2)                 # half track width: signal, power
 VIA_R, CLR, EDGE, HOLE = 0.3, 0.15, 0.3, 0.25
 SPOKE = 0.55                     # room around socket GND pads: gap + a ring of pour for the thermal spokes
 EPS = -0.008                    # extra margin: the grid rounds diagonal corners
-WIDE = {"/BAT", "/VBUS", "/VCELL"}
+WIDE = {"/BAT", "/VBUS", "/VCELL", "/CELL_P", "/CELL_N"}
 B_COST, VIA_COST, ITERS = 1.5, 15.0, 300
 # RF, ergogen mm: nothing but the feed near the antenna, solid ground under the feed
 NO_ROUTE = [box(72.6, 49.6, 89.8, 59.2), box(76.4, 45.95, 82.2, 49.6)]

@@ -34,6 +34,8 @@
 
 ## Power
 - CN3058E datasheet: https://www.mikrocontroller.net/attachment/519010/DSE-CN3058E.pdf · LCSC: https://www.lcsc.com/product-detail/C112011.html
+- HY2112: https://pcbparts.dev/mcp/datasheet/C168764 · FS8205A: https://pcbparts.dev/mcp/datasheet/C2830320
+- AAA clips: https://pcbparts.dev/mcp/datasheet/C6937104 (−) · https://pcbparts.dev/mcp/datasheet/C6937107 (+)
 - LTOPOW: https://lithium-lifepo4-battery.com/polymer-lifepo4-battery/
 - Benergy 300 mAh: https://www.benergytech.com/3-2V-300mAH-Lifepo4-Battery-Pouch-Cell-pd534931398.html
 - EEMB LP472040F: https://www.eemb.com/product-167

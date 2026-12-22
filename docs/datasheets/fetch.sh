@@ -11,3 +11,7 @@ get FPC-C2856827.pdf     https://pcbparts.dev/mcp/datasheet/C2856827
 get Crystal-C9009.pdf    https://pcbparts.dev/mcp/datasheet/C9009
 get TI-SWRA117D-antenna.pdf https://www.ti.com/lit/an/swra117d/swra117d.pdf
 get CH592-mouse-ref.pdf   https://raw.githubusercontent.com/openwch/ch592/main/Application/8K_PollingRateWirelessMouse/hardware/CH592F-3MODE-MS-T0-1v2.pdf
+get HY2112.pdf            https://pcbparts.dev/mcp/datasheet/C168764
+get FS8205A.pdf           https://pcbparts.dev/mcp/datasheet/C2830320
+get AAA-clip-minus.pdf    https://pcbparts.dev/mcp/datasheet/C6937104
+get AAA-clip-plus.pdf     https://pcbparts.dev/mcp/datasheet/C6937107

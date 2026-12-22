@@ -558,6 +558,14 @@
         "pattern": "/VCELL"
       },
       {
+        "netclass": "Power",
+        "pattern": "/CELL_P"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/CELL_N"
+      },
+      {
         "netclass": "GND",
         "pattern": "GND"
       }
