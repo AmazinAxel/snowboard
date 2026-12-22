@@ -227,6 +227,25 @@ static uint8_t resolveKey(uint8_t layerMask, uint8_t r, uint8_t c) {
   return KC_NO;
 }
 
+// Replaces the core's weak pre_init() (board.c), which only calls
+// systick_init(). Same SysTick setup — HCLK, auto-reload at 1 ms, so the pacing
+// in loop() reads the same CNT/CMP — minus the interrupt: nothing here uses
+// millis()/micros()/delay(), so the 1 kHz SysTick_Handler only bumped an unread
+// msTick and stole cycles from the scan. If a later change needs millis(),
+// delete this function to get the core's version back.
+extern "C" void pre_init(void) {
+  SysTick->SR   = 0;
+  SysTick->CTLR = 0;
+  SysTick->CNT  = 0;
+  SysTick->CMP  = SystemCoreClock / 1000 - 1;
+  SysTick->CTLR = 0xD;  // STE | STCLK (HCLK) | STRE; STIE (bit 1) left off
+}
+
+// The startup code registers __libc_fini_array with atexit(), which pulls in
+// newlib's exit-handler table (140 B RAM) and __register_exitproc. main() never
+// returns, so the handlers can never run; accept and drop the registration.
+extern "C" int atexit(void (*)(void)) { return 0; }
+
 void setup() {
   // USB first, before any matrix GPIO setup; doing that ahead of USB_init()
   // stopped the device enumerating.
@@ -260,14 +279,18 @@ void setup() {
   //
   // Without the clock enable above the port stays unclocked, every write is
   // dropped, and no key ever reads (561fb96 broke the board this way).
-  for (uint8_t r = 0; r < NUM_ROWS; r++) {
-    GPIO_InitTypeDef row;
-    row.GPIO_Pin   = ROW_PINS[r];
-    row.GPIO_Speed = GPIO_Speed_50MHz;
-    row.GPIO_Mode  = GPIO_Mode_Out_PP;
-    GPIO_Init(GPIOB, &row);
-    GPIOB->BSHR = ROW_PINS[r];  // idle high, not selected
-  }
+  //
+  // One GPIO_Init for all eight (it walks the pin mask, low and high halves,
+  // through the CFGHR shadow). OUTDR is set first so each row comes up
+  // already high rather than briefly selected.
+  uint16_t rowMask = 0;
+  for (uint8_t r = 0; r < NUM_ROWS; r++) rowMask |= ROW_PINS[r];
+  GPIOB->BSHR = rowMask;  // idle high, not selected
+  GPIO_InitTypeDef rows;
+  rows.GPIO_Pin   = rowMask;
+  rows.GPIO_Speed = GPIO_Speed_50MHz;
+  rows.GPIO_Mode  = GPIO_Mode_Out_PP;
+  GPIO_Init(GPIOB, &rows);
 
   // All matrix/report state is static, so it is already zero-initialised.
 
