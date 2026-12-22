@@ -2,7 +2,7 @@
 
 Frame of reference: LEFT half from above, z = 0 at the PCB's lower face. The right half is the same PCB flipped; mirrored
 back into this frame its parts face hangs DOWN, so half="R" only moves parts/sockets to the other face.
-Sources: Kailh CPG135001D01 / CPG135001S30, HCTL MM2.4 USB-C, XUNPU FPC-05FB, Azoteq TPS43 v1.06, docs/power.md.
+Sources: Kailh CPG135001D01 / CPG135001S30, HCTL MM2.4 USB-C, XUNPU FPC-05FB, Azoteq TPS43 v1.06, MYOUNG MY-AAA-19-J/20-J, docs/power.md.
 """
 import json
 from pathlib import Path
@@ -20,10 +20,13 @@ HOLES = {r: tuple(p["at"]) for r, p in B["parts"].items() if r[0] == "H"}
 
 SOCKET_H = 1.95                 # 1.85 +- 0.1 contacts
 # max height above the parts face (package max + solder)
-HEIGHT = {"U1": 0.95, "U2": 1.8, "Q1": 1.25, "Y1": 0.9, "L1": 1.4, "J3": 2.1, "C": 1.0, "R": 0.65}
+HEIGHT = {"U1": 0.95, "U2": 1.8, "U3": 1.45, "Q1": 1.25, "Q2": 1.45, "F1": 1.4, "Y1": 0.9, "L1": 1.4, "J3": 2.1, "C": 1.0, "R": 0.65}
 USB_X, USB_FRONT = B["parts"]["J1"]["at"][0], 53.31    # shell mouth, 2.10 in front of the front tabs
-CELL = (37.0, 20.0, 6.0)        # LFP602037
-CELL_C, CELL_Z = (8.75, -20.3), -1.8
+# LiFePO4 10440 (10.5 x 44.5 max) in two AAA spring clips MY-AAA-19-J (-) / 20-J (+): 28 mm between the clips, each 10 +-0.5 long,
+# 11 +-0.8 wide, 10.46 +-0.5 tall, on 0.14 tape. Overall length 48 from the maker's pad layout + 1 tolerance.
+CELL = (49.0, 11.8, 11.1)
+CELL_D, CLIP_L = 10.5, 10.5
+CELL_C, CELL_Z = (2.4, -15.8), -1.8
 PAD_W, PAD_H, PAD_T = 40.3, 43.3, 1.0   # TPS43 turned 90 deg, +-0.2
 PAD_C = (102.15, 17.5)
 CAP = (17.0, 16.5)              # ergogen capx, capy
@@ -95,9 +98,14 @@ def parts(half):
     for i, q in enumerate(B["parts"]["J4"]["pads"]):
         x, y = q["at"]
         out[f"J4_{i}"] = cyl(x, y, 1.05, -1.5, 0) + cyl(x, y, 1.05, T, 3.8)
-        out[f"wire_{i}"] = prism(LineString([(x, y), (x, -10.0)]).buffer(0.75, cap_style="flat"), 2.7, 4.2)
+        path = [(x, y), (x, -9.8)] if i == 0 else [(x, y), (15.6, -7.2), (15.6, -9.8)]     # minus wire clears the right clip
+        out[f"wire_{i}"] = prism(LineString(path).buffer(0.75, cap_style="flat"), 2.7, 4.2)
     cx, cy = CELL_C
-    out["cell"] = prism(box(cx - CELL[0] / 2, cy - CELL[1] / 2, cx + CELL[0] / 2, cy + CELL[1] / 2), CELL_Z, CELL_Z + CELL[2])
+    x0, x1 = cx - CELL[0] / 2, cx + CELL[0] / 2
+    clips = [box(a, cy - CELL[1] / 2, a + CLIP_L, cy + CELL[1] / 2) for a in (x0, x1 - CLIP_L)]
+    out["cell"] = Pos(x0 + 1, cy, CELL_Z + 0.4 + CELL_D / 2) * Rot(0, 90, 0) * cyl(0, 0, CELL_D / 2, 0, CELL[0] - 2)
+    for c in clips:
+        out["cell"] += prism(c, CELL_Z, CELL_Z + CELL[2])
     return out
 
 

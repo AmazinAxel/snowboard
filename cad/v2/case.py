@@ -25,8 +25,7 @@ NOTCH = 0.5        # around parts that reach into the ledge
 Z_BOT = -2.6       # clears ZIF 2.1, sockets 1.95, USB plug body 2.45, nuts 2.5
 Z_RIM = T          # flush with the PCB top
 Z_TRAY = -1.8      # battery floor 0.8
-Z_DIV = 3.0        # battery/PCB divider: below the SW1 cap; wires pass over it
-Z_LID = 4.7        # lid underside: 0.5 above the cell for swelling
+Z_LID = C.CELL_Z + C.CELL[2] + FIT   # lid underside, just above the battery clips; lid top stays below the 12.0 caps
 LID_T = 1.0
 Z_SEAT = 7.7       # trackpad ledge
 TAPE = 0.15
@@ -69,10 +68,14 @@ BAY = box(EDGE_X, y0 - WALL, x1 + WALL, y1 + WALL)
 COVER_X = 79.1     # key side of the cover, 0.6 from the caps
 HX, HY = (EDGE_X + WALL, x1), (y0, y1)                   # stand recess = whole bay
 Z_ROOF = Z_BOT + HINGE[2] + HINGE_IN
-TRAY = box(-11.3, -32.4, 28.9, -8.7)
-TRAY_IN = box(-10.5, -31.6, 28.1, -9.5)
-LID = box(-11.3, -31.2, 28.9, -9.0)
-TONGUES = [(-6.0, 2.0), (16.0, 24.0)]
+# battery pocket: clips sit loose in it, so the 1.6 end walls take the contact spring's push
+BX0, BX1 = C.CELL_C[0] - C.CELL[0] / 2 - FIT, C.CELL_C[0] + C.CELL[0] / 2 + FIT
+BY0, BY1 = C.CELL_C[1] - C.CELL[1] / 2 - FIT, C.CELL_C[1] + C.CELL[1] / 2 + FIT
+END = 1.6
+TRAY = box(BX0 - END, BY0 - WALL, BX1 + END, BY1 + WALL)
+TRAY_IN = box(BX0, BY0, BX1, BY1)
+LID = box(BX0 - END, BY0 + FIT, BX1 + END, BY1 + 0.5)
+TONGUES = [(-9.0, -1.0), (4.0, 12.0)]          # between the clips
 
 
 def ledge_keepout():
@@ -104,13 +107,14 @@ def frame():
     # battery tray
     f += prism(TRAY, Z_BOT, Z_LID + LID_T) - prism(CAVITY, Z_BOT - 1, 20)
     f -= prism(TRAY_IN, Z_TRAY, 20)
-    f -= prism(box(-12, -31.6, 30, -5), Z_LID, 20)
-    f -= prism(box(-10.5, -9.8, 30, -8), Z_DIV, 20)
-    f -= prism(box(12.7, -9.8, 19.5, -8.5), 2.25, 20)                 # wires to J4
-    f -= prism(box(-12, -9.0, 30, -8.5), Z_DIV, 20)
+    f -= prism(box(BX0 - END - 1, BY0, 30, -5), Z_LID, 20)
+    f -= prism(box(12.7, -9.8, 16.9, -8.5), 2.25, 20)                 # wires to J4
+    for cx in (-9.0, 13.0):                                            # polarity marks in the pocket floor: + left, - right
+        f -= prism(box(cx - 2.5, BY0 + 5.8, cx + 2.5, BY0 + 6.8), Z_TRAY - 0.3, Z_TRAY + 1)
+    f -= prism(box(-9.5, BY0 + 3.8, -8.5, BY0 + 8.8), Z_TRAY - 0.3, Z_TRAY + 1)
     f -= prism(box(8.5, -9.8, 13.0, -8.5), 1.2, 20)                    # lid foot
     for a, b in TONGUES:
-        f -= prism(box(a - FIT, -33, b + FIT, -31.5), 3.6, 5.1)
+        f -= prism(box(a - FIT, BY0 - WALL - 1, b + FIT, BY0 + 0.1), Z_LID - 1.1, Z_LID + 0.4)
     # trackpad bay: walls + 45 deg ledge; roof halfway up, tenting stand under it
     top = Z_ROOF + ROOF
     inner = (80, y0 + 2, x1 - 2, y1 - 2)
@@ -142,7 +146,7 @@ def nut_hole(x, y, turn):
 def lid():
     l = prism(LID, Z_LID, Z_LID + LID_T)
     for a, b in TONGUES:
-        l += prism(box(a, -32.3, b, -30.7), Z_LID - 0.7, Z_LID)
+        l += prism(box(a, BY0 - 0.7, b, BY0 + 0.9), Z_LID - 0.7, Z_LID)
     # foot under the H1 screw: that screw holds PCB and lid
     x, y = HOLES["H1"]
     l += prism(box(9.0, -9.2, 12.5, -8.0), Z_LID, Z_LID + LID_T) + prism(box(9.0, -9.0, 12.5, -8.0), T, Z_LID)

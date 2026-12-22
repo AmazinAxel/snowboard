@@ -10,7 +10,7 @@ Wireless, battery, hotswap rework of Snowlayer v1 (wired, one CH32X035, 42 keys,
 5. Low profile, portable, reversible PCB, no jumpers, no IO expander, diodeless.
 
 ## Why v2 reverses v1 choices
-v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: LiFePO4 pouch is flat (~5–6 mm), months per charge, 7.5 ms BLE ≈ v1's USB poll budget for daily use. v1 plateless/no-hotswap → v2 hotswap (user choice).
+v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: LiFePO4 AAA-size cells are swappable, months per charge, 7.5 ms BLE ≈ v1's USB poll budget for daily use. v1 plateless/no-hotswap → v2 hotswap (user choice).
 
 ## Decisions
 | Area | Decision | Doc |
@@ -21,7 +21,7 @@ v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: 
 | Host link | BLE HID from left half; USB HID wired fallback on left | `radio.md` |
 | Split link | WCH 2.4G RF_PHY (inside BLE lib), left listens in windows after BLE events, AES-128-CCM | `radio.md`, `security.md` |
 | Clock | No 32 kHz crystal on either half (internal LSI); 32 MHz HSE crystal required | `radio.md` |
-| Power | LiFePO4 cell direct to VDD (no LDO), CN3058E linear charger from USB-C VBUS | `power.md` |
+| Power | LiFePO4 10440 cell direct to VDD (no LDO), on-board protection (HY2112 + PTC), CN3058E linear charger from USB-C VBUS | `power.md` |
 | Off switch | None. Firmware shutdown (0.3 µA) | `power.md` |
 | Trackpad | Azoteq TPS43-201A-S (IQS572), I2C + RDY, one per half (right: pointer; left: scroll/gestures/volume) | `trackpad.md` |
 | Switches | Kailh Choc v1 (Ambients silent), Choc v1 hotswap sockets, 17.5×17 mm pitch, Cheapino-derived stagger + thumb arc | `mechanical.md` |
@@ -42,7 +42,7 @@ Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10�
 | `cad/v2/` | case: `case.py` + `out/` (STL, STEP) |
 
 ## Docs
-`mcu.md` · `pinout.md` · `power.md` · `radio.md` · `trackpad.md` · `security.md` · `pcb.md` · `bom.md` · `mechanical.md` · `firmware.md` · `verification.md` · `sources.md`
+`mcu.md` · `pinout.md` · `power.md` · `radio.md` · `trackpad.md` · `security.md` · `pcb.md` · `bom.md` · `mechanical.md` · `firmware.md` · `verification.md` · `production.md` · `sources.md`
 
 ## Status
 Architecture and parts settled on paper. Not built. Schematic, layout and routing done (DRC clean). Case modeled, not printed. Open: all firmware, prototype tests (`verification.md`).

@@ -8,7 +8,7 @@ firmware/build/
 pcb/*-backups/
 pcb/fp-info-cache
 skidl_*.erc
-pcb/*.routed.kicad_pcb
+pcb/*.routed.kicad_p*
 pcb/ergogen/out/
 docs/datasheets/*.pdf
 pcb/fab/
