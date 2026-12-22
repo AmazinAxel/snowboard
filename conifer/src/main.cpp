@@ -215,16 +215,33 @@ static void bootKeyCheck() {
   NVIC_SystemReset();
 }
 
-// Resolve a key position against the layer stack: search from the highest
-// active layer down, skipping KC_TRNS, so transparent keys fall through.
+// Resolve a key position against the layer stack: highest active layer wins,
+// KC_TRNS falls through. Done at compile time for every combination of
+// non-base layers, so the runtime lookup is one flash load with no loop or
+// KC_TRNS branch. 2^(NUM_LAYERS-1) masks x 48 bytes: 192 B at 3 layers, 6 KB
+// at 8 (still fits; revisit if layers grow past ~6).
 // layerMask always has the BASE bit set (see the latch in updateReport).
-static uint8_t resolveKey(uint8_t layerMask, uint8_t r, uint8_t c) {
-  for (int8_t l = NUM_LAYERS - 1; l >= 0; l--) {
-    if (!((layerMask >> l) & 1u)) continue;
-    uint8_t k = KEYMAP[l][r][c];
-    if (k != KC_TRNS) return k;
+struct ResolvedMap {
+  uint8_t k[1u << (NUM_LAYERS - 1)][NUM_ROWS][NUM_COLS];
+  constexpr ResolvedMap() : k{} {
+    for (unsigned m = 0; m < (1u << (NUM_LAYERS - 1)); m++)
+      for (int r = 0; r < NUM_ROWS; r++)
+        for (int c = 0; c < NUM_COLS; c++) {
+          uint8_t out = KC_NO;
+          unsigned mask = (m << 1) | 1u;
+          for (int l = NUM_LAYERS - 1; l >= 0; l--) {
+            if (!((mask >> l) & 1u)) continue;
+            if (KEYMAP[l][r][c] != KC_TRNS) { out = KEYMAP[l][r][c]; break; }
+          }
+          k[m][r][c] = out;
+        }
   }
-  return KC_NO;
+};
+static constexpr ResolvedMap RESOLVED{};
+static_assert(RESOLVED.k[0][BOOT_KEY_ROW][BOOT_KEY_COL] == KC_A, "resolver: base layer");
+
+static inline uint8_t resolveKey(uint8_t layerMask, uint8_t r, uint8_t c) {
+  return RESOLVED.k[layerMask >> 1][r][c];
 }
 
 // Replaces the core's weak pre_init() (board.c), which only calls
@@ -350,7 +367,7 @@ static void updateReport() {
   for (uint8_t r = 0; r < NUM_ROWS; r++) {
     for (uint8_t c = 0; c < NUM_COLS; c++) {
       if (!((keyDown[r] >> c) & 1u)) continue;
-      uint8_t k = KEYMAP[BASE][r][c];
+      uint8_t k = RESOLVED.k[0][r][c];  // base layer, KC_TRNS -> KC_NO
       if (IS_LAYER(k)) layerMask |= (1 << LAYER_NUM(k));
     }
   }
@@ -379,7 +396,7 @@ static void updateReport() {
       }
       bool isEdge = (pressedEdge >> c) & 1u;
 
-      uint8_t base = KEYMAP[BASE][r][c];
+      uint8_t base = RESOLVED.k[0][r][c];  // base layer, KC_TRNS -> KC_NO
       if (IS_LAYER(base)) continue;  // layer keys emit nothing themselves
 
       // Latch the layer on the press edge, reuse it until released.
