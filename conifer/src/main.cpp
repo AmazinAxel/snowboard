@@ -142,6 +142,9 @@ static uint8_t keyDown[NUM_ROWS];
 // Consecutive scans a key has read differently from its committed keyDown
 // state. Reaching DEBOUNCE_SCANS commits the new reading and resets to 0.
 static uint8_t stableCount[NUM_ROWS][NUM_COLS];
+// Bit c set while stableCount[r][c] is nonzero. A row with no disagreeing
+// column and nothing counting (nearly every scan) skips the column loop.
+static uint8_t counting[NUM_ROWS];
 static uint8_t heldLayer[NUM_ROWS][NUM_COLS];    // layer a key resolved on
 
 static KeyReport report;
@@ -481,11 +484,14 @@ void loop() {
     // the last flip" let one noise sample rearm the count, so a marginal line
     // never reached the threshold and the key stuck down or never registered.
     uint8_t diff = (uint8_t)sampled ^ keyDown[r];
+    if (!(diff | counting[r])) continue;
+    counting[r] = diff;  // counters on agreeing columns are reset below
     for (uint8_t c = 0; c < NUM_COLS; c++) {
       if (!((diff >> c) & 1u)) {
         stableCount[r][c] = 0;      // agrees with committed state
       } else if (++stableCount[r][c] >= DEBOUNCE_SCANS) {
         stableCount[r][c] = 0;
+        counting[r] &= (uint8_t)~(1u << c);
         keyDown[r] ^= (1u << c);
         changed = true;
       }
