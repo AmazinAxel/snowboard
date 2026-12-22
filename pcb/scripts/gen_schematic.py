@@ -73,11 +73,14 @@ def u(key):
 # ---------------------------------------------------------------- design
 # Layout mirrors v1: dashed functional blocks with titles, short wire stub + net label on every
 # pin, GND as power symbols. Positions in mm on A3; everything snapped to the 1.27 grid.
-MCU_KEY_PINS = {  # pin number -> GPIO name; 18 key pins (pinout.md: 24 GPIO - USB(2) - TP(3) - 1 spare)
-    "26": "PA4", "27": "PA5", "7": "PA6", "8": "PA7", "9": "PA8", "10": "PA9",
-    "1": "PA10", "32": "PA11", "31": "PA12", "30": "PA13", "29": "PA14", "28": "PA15",
-    "3": "PB0", "18": "PB4", "2": "PB6", "17": "PB7",
-    "20": "PB22", "19": "PB23",
+MCU_KEY_PINS = {  # pin number -> GPIO name, in SW1..SW18 order (place_keys.py KEYMAP). Chosen for short, uncrossed routes;
+    # 24 GPIO = 18 keys + USB(2) + trackpad(4). SW17 must stay PB22 (boot).
+    "7": "PA6", "31": "PA12", "27": "PA5",    # pinky  bottom, home, top
+    "8": "PA7", "32": "PA11", "26": "PA4",    # ring
+    "9": "PA8", "1": "PA10", "28": "PA15",    # middle
+    "10": "PA9", "3": "PB0", "29": "PA14",    # index
+    "17": "PB7", "2": "PB6", "30": "PA13",    # inner
+    "18": "PB4", "20": "PB22", "19": "PB23",  # thumbs near, home, far
 }
 mcu_nets = {
     "6": "BAT", "33": "GND",
@@ -85,12 +88,12 @@ mcu_nets = {
     "22": "XI", "21": "XO", "24": "ANT",
     "16": "USB_DN", "15": "USB_DP",
     "12": "TP_SDA", "11": "TP_SCL", "13": "TP_RDY",
-    "14": None,  # PB12 spare (pinky key dropped for the 100x100 layout)
+    "14": "TP_NRST",  # PB12: trackpad hard reset (hang recovery), open-drain in firmware
 }
 mcu_nets.update({n: f"KEY_{g}" for n, g in MCU_KEY_PINS.items()})
 
-FP_R = "Resistor_SMD:R_0402_1005Metric"
-FP_C = "Capacitor_SMD:C_0402_1005Metric"
+FP_R = "Resistor_SMD:R_0603_1608Metric_Pad0.98x0.95mm_HandSolder"
+FP_C = "Capacitor_SMD:C_0603_1608Metric_Pad1.08x0.95mm_HandSolder"
 FP_SW = "snowboard:SW_Choc_v1_Hotswap_Reversible"
 
 # (title, x0, y0, x1, y1)
@@ -100,50 +103,59 @@ BLOCKS = [
     ("Charger (CN3058E, 3.6 V CV)", 310, 20, 405, 80),
     ("Battery (LiFePO4)", 220, 85, 270, 120),
     ("Power flags", 275, 85, 335, 120),
-    ("Trackpad ZIF (right half only)", 340, 85, 405, 150),
-    ("Keys: direct pin, GPIO -> switch -> GND (MCU pull-up). SW19-21 left only (TP nets)", 15, 125, 335, 185),
+    ("Trackpad ZIF (both halves)", 340, 85, 405, 150),
+    ("Mounting", 340, 153, 405, 185),
+    ("Keys: direct pin, GPIO -> switch -> GND (MCU pull-up).", 15, 125, 335, 185),
 ]
 
 parts = [
     # MCU block
-    ("U1", "snowboard:CH592X_C42442063", "CH592X", "snowboard:QFN-32_L4.0-W4.0-P0.40-BL-EP2.8", "C42442063", "LR", 115, 55, mcu_nets),
-    ("L1", "Device:L", "10uH 410mA", "Inductor_SMD:L_0805_2012Metric", "C54620320", "LR", 30, 105, {"1": "VSW", "2": "VDCI"}),
-    ("C1", "Device:C", "4.7uF", FP_C, "C23733", "LR", 50, 105, {"1": "VDCI", "2": "GND"}),
-    ("C2", "Device:C", "2.2uF", FP_C, "C12530", "LR", 70, 105, {"1": "VINTA", "2": "GND"}),
-    ("C3", "Device:C", "4.7uF", FP_C, "C23733", "LR", 90, 105, {"1": "BAT", "2": "GND"}),
-    ("Y1", "Device:Crystal_GND24", "32MHz 12pF", "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL", "C9009", "LR", 135, 105,
+    ("U1", "snowboard:CH592X_C42442063", "CH592X", "snowboard:QFN-32_L4.0-W4.0-P0.40-BL-EP2.8_HandSolder", "C42442063", "LR", 115, 55, mcu_nets),
+    ("L1", "Device:L", "10uH 410mA", "Inductor_SMD:L_0805_2012Metric_Pad1.05x1.20mm_HandSolder", "C54620320", "LR", 30, 105, {"1": "VSW", "2": "VDCI"}),
+    ("C1", "Device:C", "4.7uF", FP_C, "C19666", "LR", 50, 105, {"1": "VDCI", "2": "GND"}),
+    ("C2", "Device:C", "2.2uF", FP_C, "C23630", "LR", 70, 105, {"1": "VINTA", "2": "GND"}),
+    ("C3", "Device:C", "4.7uF", FP_C, "C19666", "LR", 90, 105, {"1": "BAT", "2": "GND"}),
+    ("Y1", "Device:Crystal_GND24", "32MHz 12pF", "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL_HandSolder", "C9009", "LR", 135, 105,
         {"1": "XI", "3": "XO", "2": "GND", "4": "GND"}),
     ("AE1", "Device:Antenna_Shield", "2.4GHz IFA (TI SWRA117D)", "snowboard:ANT_IFA_TI_SWRA117D", "", "LR", 185, 100,
         {"1": "ANT", "2": "GND"}),
-    # USB-C (pcb.md): HCTL mid-mount, 0.54 mm sink, board cutout in footprint
-    ("J1", "snowboard:HC-TYPEC-16P-MM0.54-5A-01", "USB-C", "snowboard:USB-C-SMD_HC-TYPE-C-16P-CB0.8", "C5345941", "LR", 245, 50,
+    # Antenna feed is direct; one empty shunt pad pair for tuning
+    ("C7", "Device:C", "DNP", FP_C, "", "DNP", 155, 85, {"1": "ANT", "2": "GND"}),
+    # USB-C (pcb.md): HCTL MM2.4, 2.4 mm sink = centered on a 1.6 mm board. Pads identical to the MM0.54 (same symbol/footprint)
+    ("J1", "snowboard:HC-TYPEC-16P-MM0.54-5A-01", "USB-C", "snowboard:USB-C-SMD_HC-TYPE-C-16P-CB0.8", "C5345942", "LR", 245, 50,
         {"A1B12": "GND", "B1A12": "GND", "0": "GND", "A4B9": "VBUS", "B4A9": "VBUS",
          "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN",
          "A8": None, "B8": None}),
-    ("R2", "Device:R", "5.1k", FP_R, "C25905", "LR", 280, 50, {"1": "CC1", "2": "GND"}),
-    ("R3", "Device:R", "5.1k", FP_R, "C25905", "LR", 295, 50, {"1": "CC2", "2": "GND"}),
+    ("R2", "Device:R", "5.1k", FP_R, "C23186", "LR", 280, 50, {"1": "CC1", "2": "GND"}),
+    ("R3", "Device:R", "5.1k", FP_R, "C23186", "LR", 295, 50, {"1": "CC2", "2": "GND"}),
     # Charger (power.md)
-    ("U2", "snowboard:CN3058E", "CN3058E", "snowboard:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3", "C112011", "LR", 345, 50,
+    ("U2", "snowboard:CN3058E", "CN3058E", "snowboard:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3_HandSolder", "C112011", "LR", 345, 50,
         {"1": "GND", "2": "ISET", "3": "GND", "4": "VBUS", "5": "BAT", "6": None, "7": None, "8": "BAT", "9": "GND"}),
-    ("R1", "Device:R", "5.1k", FP_R, "C25905", "LR", 380, 50, {"1": "ISET", "2": "GND"}),
-    ("C4", "Device:C", "4.7uF", FP_C, "C23733", "LR", 395, 50, {"1": "VBUS", "2": "GND"}),
+    ("R1", "Device:R", "5.1k", FP_R, "C23186", "LR", 380, 50, {"1": "ISET", "2": "GND"}),
+    ("C4", "Device:C", "4.7uF", FP_C, "C19666", "LR", 395, 50, {"1": "VBUS", "2": "GND"}),
+    ("C5", "Device:C", "4.7uF", FP_C, "C19666", "LR", 395, 70, {"1": "BAT", "2": "GND"}),  # charger BAT cap (U2 is far from U1/C3)
     # Battery
-    ("J2", "Connector_Generic:Conn_01x02", "LiFePO4 +/-", "Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal", "C160402", "LR", 255, 102,
-        {"1": "BAT", "2": "GND"}),
-    # Trackpad (right only, trackpad.md v1.06 pinout)
-    ("J3", "Connector_Generic:Conn_01x08", "TPS43 ZIF", "snowboard:FPC-SMD_6P-P0.50_FPC-05FB-6PH20", "C2856827", "R", 360, 118,
-        {"1": "TP_RDY", "2": None, "3": "GND", "4": "BAT", "5": "TP_SCL", "6": "TP_SDA", "7": None, "8": None}),
-    ("R4", "Device:R", "5.1k", FP_R, "C25905", "R", 382, 118, {"1": "BAT", "2": "TP_SCL"}),
-    ("R5", "Device:R", "5.1k", FP_R, "C25905", "R", 397, 118, {"1": "BAT", "2": "TP_SDA"}),
+    # Cell leads soldered straight to the board; holes work from either face
+    ("J4", "Connector_Generic:Conn_01x02", "Cell wires +/-", "Connector_Wire:SolderWire-0.25sqmm_1x02_P4.2mm_D0.65mm_OD1.7mm", "", "LR", 246, 102,
+        {"1": "VCELL", "2": "GND"}),
+    # Reverse-polarity FET: drain = cell, source = BAT, gate = GND. Conducts both ways (charge + discharge), zero quiescent.
+    ("Q1", "Transistor_FET:TP0610T", "AO3401A", "Package_TO_SOT_SMD:SOT-23", "C15127", "LR", 260, 105, {"1": "GND", "2": "BAT", "3": "VCELL"}),
+    # Trackpad (both halves, trackpad.md v1.06 pinout)
+    ("J3", "Connector_Generic:Conn_01x08", "TPS43 ZIF", "snowboard:FPC-SMD_6P-P0.50_FPC-05FB-6PH20", "C2856827", "LR", 360, 118,
+        {"1": "TP_RDY", "2": "TP_NRST", "3": "GND", "4": "BAT", "5": "TP_SCL", "6": "TP_SDA", "7": None, "8": None}),
+    ("R4", "Device:R", "5.1k", FP_R, "C23186", "LR", 382, 118, {"1": "BAT", "2": "TP_SCL"}),
+    ("R5", "Device:R", "5.1k", FP_R, "C23186", "LR", 397, 118, {"1": "BAT", "2": "TP_SDA"}),
     # Power flags
     ("#FLG1", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 285, 105, {"1": "GND"}),
     ("#FLG2", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 300, 105, {"1": "VBUS"}),
     ("#FLG3", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 315, 105, {"1": "VDCI"}),
     ("#FLG4", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 330, 105, {"1": "VINTA"}),
+    # M2 case screws
+    *[(f"H{i+1}", "Mechanical:MountingHole", "M2", "snowboard:MountingHole_M2", "", "", 345 + i * 14, 165, {}) for i in range(4)],
 ]
 
-# Keys: 18 on both halves + 3 left-only on the TP nets. Switch to GND, MCU pull-up. 2 rows x 11.
-keys = [(f"KEY_{g}", "LR") for g in MCU_KEY_PINS.values()] + [("TP_SDA", "L"), ("TP_SCL", "L"), ("TP_RDY", "L")]
+# Keys: 18, same on both halves. Switch to GND, MCU pull-up. 2 rows x 11.
+keys = [(f"KEY_{g}", "LR") for g in MCU_KEY_PINS.values()]
 for i, (net, pop) in enumerate(keys):
     x = 40 + (i % 11) * 28
     y = 145 + (i // 11) * 25
@@ -218,9 +230,9 @@ def main():
         if lcsc:
             fields.append(prop("LCSC", lcsc, X, Y, hide=True))
         if pop:
-            fields.append(prop("Populate", pop, X + 2.54, Y + 7.62, hide=(pop == "LR")))
-        copper_only = ref.startswith("AE")  # PCB antenna = copper, no BOM line
-        out.append(symbol(ref, lib_id, X, Y, 0, fields, pins, root, in_bom=not (is_power or copper_only), on_board=not is_power))
+            fields.append(prop("Populate", pop, X + 2.54, Y + 7.62, hide=pop in ("LR", "DNP")))
+        no_part = ref.startswith(("AE", "H", "J4")) or pop == "DNP"  # copper antenna, holes, wire pads, empty pads: no BOM line
+        out.append(symbol(ref, lib_id, X, Y, 0, fields, pins, root, in_bom=not (is_power or no_part), on_board=not is_power))
         for pn, _name, px, py, ang, _node in pins:
             x, y = X + px, Y - py
             net = nets[pn]
@@ -248,7 +260,7 @@ def main():
 
     doc = (
         f'(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0") (uuid {q(root)}) (paper "A3") '
-        f'(title_block (title "Snowboard") (comment 1 "One sheet, both halves. Populate: LR both, L left only, R right only. See docs/pcb.md"))'
+        f'(title_block (title "Snowboard") (comment 1 "One sheet, both halves. Both halves populated identically. See docs/pcb.md"))'
         f'(lib_symbols {" ".join(lib_syms)}) ' + " ".join(out) +
         ' (sheet_instances (path "/" (page "1"))) (embedded_fonts no))'
     )

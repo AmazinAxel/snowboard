@@ -3,6 +3,7 @@
 
     kpy pcb/scripts/build_board.py           # create board if missing; else sync: add missing footprints, (re)assign nets
     kpy pcb/scripts/build_board.py --refresh # also reload all footprints from libraries (after editing a .kicad_mod)
+    kpy pcb/scripts/build_board.py --prune   # also delete footprints whose symbol is gone from the schematic
     kpy pcb/scripts/build_board.py --force   # recreate from scratch (DESTROYS placement/routing)
 
 Existing footprints are never moved (footprint swaps/refresh keep position, rotation, side); new ones land in a staging row below the board.
@@ -106,7 +107,11 @@ def main():
             if n:
                 pad.SetNet(net(n))
     extra = set(have) - set(comps)
-    if extra:
+    if extra and "--prune" in sys.argv:
+        for ref in sorted(extra):
+            board.Remove(have[ref])
+        print(f"pruned {sorted(extra)}")
+    elif extra:
         print(f"WARN on board, not in schematic: {sorted(extra)}")
     board.BuildConnectivity()
     pcbnew.SaveBoard(str(BRD), board)

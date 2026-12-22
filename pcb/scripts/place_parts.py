@@ -1,11 +1,9 @@
 #!/usr/bin/env kpy
-"""Place non-key parts: electronics strip right of the inner column + antenna corner (pcb/ergogen/config.yaml), ZIF/battery JST in the lower fill.
+"""Place non-key parts: electronics strip right of the inner column + antenna corner (pcb/ergogen/config.yaml), battery JST in the lower fill.
 
     kpy pcb/scripts/place_parts.py
 
-PROVISIONAL until the key layout is final: move REGION (ergogen coords of the region's top-left) together
-with the config.yaml region/notch, rerun ergogen.sh + place_keys.py + this. Positions are region-local mm,
-KiCad axes (x right, y down). All SMD on F.Cu (reversible rule). Limits enforced by check_layout.py.
+Moves parts only: rerun route_critical.py, route_nets.py, finish_board.py afterwards. All SMD on F.Cu (reversible rule). Limits enforced by check_layout.py.
 """
 import sys
 from pathlib import Path
@@ -15,25 +13,34 @@ sys.path.insert(0, str(Path(__file__).parent))
 from place_keys import ORIGIN, BRD  # noqa: E402
 
 # ref: (x, y, rotation deg) in ERGOGEN coords (origin = pinky bottom key, y up), KiCad rotation.
-# Strip right of the inner column: x 80.1 (inner-column socket copper) .. 89.7 (edge), y -11 .. 59. USB-C: top-edge pocket above the index column.
 PLACE = {
-    "AE1": (70.0, 51.1, 0),     # IFA in the corner above the inner column; top ~1.3 mm from edge (y 59.1)
-    "U1": (85.0, 40.0, 0),
-    "Y1": (85.0, 35.2, 0),      # <= 5 mm from U1 (X32MI/O)
-    "L1": (81.5, 40.0, 90),     # DC-DC loop tight to VSW/VDCID
-    "C1": (88.7, 40.0, 90),
-    "C2": (81.3, 44.0, 90),     # VINTA
-    "C3": (88.7, 44.0, 90),     # VDD33/BAT
-    "J1": (53.5, 54.3, 180),    # USB-C mid-mount, opening +y into the top-edge notch (edge y 59.1)
-    "R2": (46.2, 52.7, 90),     # CC1, beside J1
-    "R3": (60.8, 52.7, 90),     # CC2
-    "U2": (85.2, 5.0, 0),       # charger
-    "C4": (81.3, 0.0, 90),      # VBUS
-    "R1": (81.3, -3.5, 90),     # ISET
-    "J3": (17.5, -29.0, 0),     # TPS43 ZIF (right half populates); below SW20 body; trackpad overhangs the tp block there
-    "R4": (24.0, -27.5, 0),
-    "R5": (24.0, -30.5, 0),
-    "J2": (24.5, -36.5, 0),     # battery JST at the left side of the battery notch, far from AE1
+    # RF: antenna in the top inner corner (nearest the other half, clear of hands, cell, USB shell + cable)
+    "AE1": (76.9, 52.1, 0),
+    "C7": (79.7, 46.9, 270),      # empty shunt pads for antenna tuning
+    # MCU at the top of the strip under the trackpad edge
+    "U1": (84.2, 43.0, 0),
+    "Y1": (84.45, 49.0, 0),      # XI straight up into pad 1, XO between the lower pads to pad 3
+    "C2": (81.45, 49.95, 90),      # VINTA
+    "L1": (84.4, 35.5, 270),     # DC-DC loop straight below VSW/VDCID
+    "C1": (81.75, 37.0, 270),     # VDCI
+    "C3": (84.4, 38.2, 180),     # VDD33/BAT
+    # Trackpad ZIF, opening toward the inner edge (+x)
+    "J3": (85.3, 20.0, 90),
+    "R4": (82.0, 24.8, 0),
+    "R5": (82.0, 26.6, 0),
+    # USB-C: top outer corner, 65 mm from the antenna, edge flush with the ring column (y 53.43)
+    "J1": (-1.5, 48.63, 180),
+    "R2": (4.0, 44.3, 0),       # CC1
+    "R3": (-7.0, 44.3, 180),      # CC2
+    # Power: cell -> Q1 -> charger in the gap below the ring/middle columns, next to the battery corner
+    "J4": (14.0, -4.2, 0),       # wire pads (+ left, - right)
+    "Q1": (28.8, -1.6, 180),
+    "U2": (35.8, 1.2, 180),
+    "C5": (31.6, -2.4, 270),     # BAT
+    "C4": (31.6, 4.2, 90),       # VBUS
+    "R1": (40.6, 4.2, 270),      # ISET
+    # M2 holes: heads clear every switch body
+    "H1": (10.7, -5.6, 0), "H2": (53.5, 56.0, 0), "H3": (86.2, 3.0, 0), "H4": (48.6, -22.45, 0),
 }
 
 def main():

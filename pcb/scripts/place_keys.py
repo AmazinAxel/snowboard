@@ -4,7 +4,7 @@
     pcb/scripts/ergogen.sh && kpy pcb/scripts/place_keys.py
 
 KEYMAP below = point name -> SW ref (physical key <-> GPIO choice, pinout.md "chosen at layout").
-SW19-21 (TP nets) sit in the tp zone. Only moves switches + replaces Edge.Cuts; everything else untouched.
+Only moves switches + replaces Edge.Cuts; everything else untouched.
 Ergogen y is up, KiCad y is down; ORIGIN offsets the layout on the sheet.
 """
 import sys
@@ -23,7 +23,6 @@ KEYMAP = {  # SW<n> net = gen_schematic MCU_KEY_PINS order; SW17 = PB22 (boot) o
     "matrix_index_bottom": "SW10", "matrix_index_home": "SW11", "matrix_index_top": "SW12",
     "matrix_inner_bottom": "SW13", "matrix_inner_home": "SW14", "matrix_inner_top": "SW15",
     "thumb_near_cluster": "SW16", "thumb_home_cluster": "SW17", "thumb_far_cluster": "SW18",
-    "tp_a_lower": "SW19", "tp_b_lower": "SW20", "tp_c_lower": "SW21",
 }
 
 def mm(x, y):

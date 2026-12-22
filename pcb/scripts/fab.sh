@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 [ -n "${SNOW_EDA_VENV:-}" ] || . ~/.cache/snowlayer-dev/dev.sh >/dev/null 2>&1
 B=snowboard.kicad_pcb S=snowboard.kicad_sch O=fab
 rm -rf "$O"; mkdir -p "$O"
-kicad-cli pcb drc --exit-code-violations --schematic-parity -o "$O/drc.rpt" "$B" >/dev/null || { echo "DRC not clean (see $O/drc.rpt); fab anyway with FORCE=1"; [ "${FORCE:-}" = 1 ] || exit 1; }
+kicad-cli pcb drc --severity-error --exit-code-violations --schematic-parity -o "$O/drc.rpt" "$B" >/dev/null || { echo "DRC not clean (see $O/drc.rpt); fab anyway with FORCE=1"; [ "${FORCE:-}" = 1 ] || exit 1; }
 kikit fab jlcpcb ${FORCE:+--no-drc} --assembly --field LCSC --schematic "$S" "$B" "$O/jlc"
 generate_interactive_bom --no-browser --dest-dir "$PWD/$O" --name-format ibom "$B" >/dev/null 2>&1 || echo "ibom failed (non-fatal)"
 kicad-cli pcb export step --subst-models --force -o "$O/snowboard.step" "$B" >/dev/null

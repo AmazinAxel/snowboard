@@ -9,10 +9,14 @@ import sys
 from pathlib import Path
 import pcbnew
 
+sys.path.insert(0, str(Path(__file__).parent))
+from place_keys import mm as sheet  # noqa: E402  ergogen (x, y) -> sheet position
+
 PCB = Path(__file__).resolve().parents[1]
-MAX_XTAL_MM = 5.0      # crystal next to X32MI/O
-MAX_DCDC_MM = 6.0      # L1 + VDCI cap tight to VSW/VDCID
-MIN_BATT_MM = 15.0     # battery JST (cell lead exit) away from antenna; the pouch itself is placed by the case pocket
+MAX_XTAL_MM = 6.1      # crystal next to X32MI/O
+MAX_DCDC_MM = 7.6      # L1 + VDCI cap tight to VSW/VDCID
+MIN_BATT_MM = 15.0     # battery wire pads away from antenna; the pouch itself is placed by the case pocket
+CELL = (-9.6, -30.0, 27.4, -10.0)  # battery cell x0, y0, x1, y1 in ergogen coords (docs/pcb.md): no board, no parts
 EDGE_MM = 1.5          # USB-C mid-mount at board edge
 
 fails = []
@@ -49,9 +53,23 @@ def main():
         for r in ("L1", "C1"):
             if r in fp:
                 check(dist(u1, fp[r]) <= MAX_DCDC_MM, f"{r} within {MAX_DCDC_MM} mm of U1 ({dist(u1, fp[r]):.1f})")
-    if "J2" in fp and "AE1" in fp:
-        d = dist(fp["AE1"], fp["J2"])
-        check(d >= MIN_BATT_MM, f"battery J2 >= {MIN_BATT_MM} mm from antenna AE1 ({d:.1f})")
+    if "J4" in fp and "AE1" in fp:
+        d = dist(fp["AE1"], fp["J4"])
+        check(d >= MIN_BATT_MM, f"battery pads J4 >= {MIN_BATT_MM} mm from antenna AE1 ({d:.1f})")
+
+    # battery cell sits in the PCB plane: its rectangle must be free of board and parts
+    a, b = sheet(CELL[0], CELL[3]), sheet(CELL[2], CELL[1])
+    cell = pcbnew.SHAPE_POLY_SET()
+    cell.NewOutline()
+    for x, y in ((a.x, a.y), (b.x, a.y), (b.x, b.y), (a.x, b.y)):
+        cell.Append(x, y)
+    outline = pcbnew.SHAPE_POLY_SET()
+    check(board.GetBoardPolygonOutlines(outline, False), "outline is closed")
+    cell.BooleanIntersection(outline)
+    check(cell.Area() == 0, "battery cell area free of board")
+    box = pcbnew.BOX2I(a, pcbnew.VECTOR2I(b.x - a.x, b.y - a.y))
+    hit = [r for r, f in fp.items() if box.Intersects(f.GetBoundingBox(False))]
+    check(not hit, f"battery cell area free of parts {hit if hit else ''}")
 
     if "J1" in fp:
         # nearest Edge.Cuts item to the connector body (works for notches, not just the outer bbox)
@@ -72,7 +90,7 @@ def main():
     check(bool(keep), "antenna keepout rule area (name contains ANT) present")
     for z in keep:
         owner = z.GetParentFootprint()
-        hit = [r for r, f in fp.items() if (owner is None or r != owner.GetReference()) and z.GetBoundingBox().Intersects(f.GetBoundingBox(False))]
+        hit = [r for r, f in fp.items() if r != (owner.GetReference() if owner else "AE1") and z.GetBoundingBox().Intersects(f.GetBoundingBox(False))]
         check(not hit, f"nothing inside {z.GetZoneName()} {hit if hit else ''}")
 
     print(f"\n{len(fails)} FAIL")

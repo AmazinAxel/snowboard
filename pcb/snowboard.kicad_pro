@@ -510,6 +510,17 @@
       },
       {
         "clearance": 0.15,
+        "name": "GND",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.5,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3
+      },
+      {
+        "clearance": 0.15,
         "name": "Power",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 0,
@@ -528,23 +539,27 @@
     "netclass_patterns": [
       {
         "netclass": "Power",
-        "pattern": "BAT"
+        "pattern": "/BAT"
       },
       {
         "netclass": "Power",
-        "pattern": "VBUS"
+        "pattern": "/VBUS"
       },
       {
         "netclass": "Power",
+        "pattern": "/VSW"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/VDCI"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/VCELL"
+      },
+      {
+        "netclass": "GND",
         "pattern": "GND"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "VSW"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "VDCI"
       }
     ]
   },

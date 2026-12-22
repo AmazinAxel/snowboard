@@ -23,8 +23,10 @@ Not used: cadquery (OCP clash), atopile (SIGILL), KiCad MCP servers (scripts + k
 | schematic | `python pcb/scripts/gen_schematic.py` | never hand-edit `.kicad_sch`. UUIDs deterministic (uuid5 of ref/pin) → regen keeps PCB links. |
 | board sync | `kpy pcb/scripts/build_board.py` | replaces GUI F8: adds missing footprints (staging row y=200), sets nets, LCSC/Populate fields, symbol paths. Never moves existing parts. `--refresh` after editing any `.kicad_mod` (keeps position/rotation/side). `--force` = recreate (destroys layout; ask first). |
 | keys + outline | `kpy pcb/scripts/place_keys.py` | SW refs at ergogen points via `KEYMAP`; replaces Edge.Cuts only. |
-| other parts | `kpy pcb/scripts/place_parts.py` | cluster in the electronics region (config.yaml rect + USB notch); region-local `PLACE` table. Fine moves: kipy live (GUI open, Preferences > Plugins > Enable API). |
-| route | `kpy pcb/scripts/autoroute.py` (run_in_background; minutes–hours) | writes `pcb/snowboard.routed.kicad_pcb`. Hand-route + lock antenna, USB pair, DC-DC loop, crystal first. GND = pour (ignored by default). Only after ALL parts placed. MCP `freerouting` = same engine. |
+| other parts | `kpy pcb/scripts/place_parts.py` | absolute `PLACE` table (ergogen mm). |
+| critical copper | `kpy pcb/scripts/route_critical.py` | antenna feed, USB pair, DC-DC, crystal, thermal vias as locked tracks. DELETES all other tracks/zones. Moving U1/Y1/L1/C1–C3/R6/J1 → edit its `TRACKS`. |
+| route | `kpy pcb/scripts/route_nets.py` (run_in_background; ~5 min) | everything but GND, own maze router (`maze.c`, gcc) → `pcb/snowboard.routed.kicad_pcb`. Two nets left fighting = swap their pins in `MCU_KEY_PINS`. Fallback `autoroute.py` (Freerouting; stalls on this board). |
+| ground + silk | `kpy pcb/scripts/finish_board.py` | routed board → GND pours, stitching vias, silk → `snowboard.kicad_pcb`. Rerunnable. |
 | check | `pcb/scripts/check.sh` | gen sync, ERC, doc nets, DRC + parity, `check_layout.py`. |
 | fab | `pcb/scripts/fab.sh` | DRC gate, KiKit JLC gerbers/BOM/CPL (LCSC field), iBOM, STEP, renders → `pcb/fab/` (gitignored). |
 

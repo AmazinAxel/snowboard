@@ -2,12 +2,12 @@
 
 ## Topology (per half)
 ```
-USB-C VBUS ─► CN3058E ─► BAT node ═ LiFePO4 cell (with PCM)
+USB-C VBUS ─► CN3058E ─► BAT node ═ Q1 (reverse-polarity P-FET) ═ LiFePO4 cell (with PCM)
                            └─► CH592X VDD33 (direct, no LDO)
 ```
 - No LDO: LiFePO4 is 2.5–3.65 V, inside CH592 1.7–3.6 V (4.2 V abs max). Removes LDO quiescent current and lets the internal VBAT ADC channel read the cell (no divider pin).
 - Charger feeds the cell directly; chip sits on the same node.
-- No power switch: firmware shutdown mode (0.3 µA, wake on key) is "off". Off-drain ≈ 0.3 µA + CN3058E ≤3 µA reverse leak = years.
+- No power switch: firmware shutdown mode (0.3 µA, wake on key) is "off". Off-drain ≈ 0.3 µA + trackpad suspend 0.4 µA + CN3058E ≤3 µA reverse leak = years. Suspend the trackpad first: left in LP it draws 25–48 µA.
 
 ## Why LiFePO4, not LiPo
 LiPo 4.2 V > CH592 max → needs LDO → battery read needs an ADC divider pin (none left). LiFePO4 also far safer under hands. Cost: ~30% less energy per volume.
@@ -34,7 +34,7 @@ LCSC `C112011`, SOP-8-EP (needs exposed-pad footprint), Extended, ~$0.12, 1 A ma
 - CV 3.6 V ±1.5% (FB tied to BAT). Fully charged cell can sit marginally above CH592's 3.6 V operating max (well under 4.2 V abs max); cell settles to ~3.3 V after charge.
 - I_CH = 1218 V / RISET. RISET = 5.1 k → ~240 mA = 0.8C on 300 mAh (merged resistor value; confirm cell's charge rating). 8.2 k → ~150 mA if a cell needs ≤0.5C.
 - TEMP pin → GND (disables NTC check). CHRG/DONE LED pins unconnected.
-- C1 (VIN): datasheet "generally 1 µF"; v2 uses 4.7 µF (value merge). C2 (BAT) 4.7–10 µF required → shared with CH592 VDD33 cap (place charger beside MCU).
+- C1 (VIN): datasheet "generally 1 µF"; v2 uses 4.7 µF (value merge). C2 (BAT) 4.7–10 µF required = C5 at the charger; CH592 has its own C3 (charger sits by the cell, MCU by the antenna).
 - Sleep when VIN absent: BAT leak <3 µA.
 
 Rejected: TP4054/TP4056 (4.2 V LiPo CV would kill the chip), cell PCM as charger (PCM only cuts off at extremes, no CC/CV), external charger only (user wants USB charging).
@@ -46,8 +46,8 @@ Inputs: datasheet RX 3.5 mA, sleep ~2 µA, wake = HSE start 80–500 µs (typ 20
 |---|---|---|
 | Typing, 7.5 ms interval | ~375 µA (BLE ~280 + RF windows ~93) | ≤~50 µA (TX only on change) |
 | Idle connected (peripheral latency, RF windows every 100 ms) | ~23 µA | few µA + trackpad LP |
-| Trackpad tracking (10 ms) | — | ~2.73 mA (IQS572) + ~0.2 mA radio |
-| Trackpad resting (LP 80 ms) | — | ~48 µA |
+| Trackpad tracking (10 ms) | ~2.73 mA (IQS572) | ~2.73 mA (IQS572) + ~0.2 mA radio |
+| Trackpad resting (LP) | ~25 µA (160 ms) | ~48 µA (80 ms) |
 | Off (shutdown) | ~3.3 µA | ~3.3 µA |
 
 No-crystal (LSI) penalty on left: +3–6 µA idle typical, +10–15 µA worst-case drift, +~1 µA calibration (crystal itself would cost +0.2 µA).
@@ -55,7 +55,7 @@ No-crystal (LSI) penalty on left: +3–6 µA idle typical, +10–15 µA worst-ca
 ## Battery life (estimate, 300 mAh, ~250 mAh usable)
 | Half | Typical day | Heavy day | Runtime |
 |---|---|---|---|
-| Left | 3 h typing ≈1.6 mAh | 6 h ≈2.7 mAh | ~3–5 months (~2.7–4.5 with LSI) |
+| Left | 3 h typing + 10 min pad ≈2.7 mAh | 6 h + 20 min ≈4.2 mAh | ~2–3 months (LP 160 ms; ~3–5 without the pad) |
 | Right | 30 min trackpad ≈3 mAh | 1 h ≈4.5 mAh | ~2–3 months |
 
-Right is trackpad-bound. Levers: LP rate 160 ms (25 µA, first touch ≤160 ms), tracking 15 ms (−30%), smaller sensor (IQS525 class ≈ half).
+Both halves are trackpad-bound. Levers: trackpad suspend (0.4 µA, `trackpad.md`) after a few idle minutes, woken by the next keypress; LP rate 160 ms (25 µA, first touch ≤160 ms), tracking 15 ms (−30%), smaller sensor (IQS525 class ≈ half), larger cell (battery corner takes ~37 × 38 mm, roughly double capacity; re-check RISET).

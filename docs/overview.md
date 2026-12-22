@@ -17,21 +17,21 @@ v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: 
 |---|---|---|
 | MCU | WCH CH592X (QFN32, 24 GPIO, BLE 5.4, USB FS), one per half | `mcu.md` |
 | Matrix | None. Direct pin, every key = own GPIO, no diodes | `pinout.md` |
-| Keys | Left 21, right 18 + trackpad = 39 | `pinout.md` |
+| Keys | 18 + trackpad per half = 36 keys, 2 trackpads; halves populated identically | `pinout.md` |
 | Host link | BLE HID from left half; USB HID wired fallback on left | `radio.md` |
 | Split link | WCH 2.4G RF_PHY (inside BLE lib), left listens in windows after BLE events, AES-128-CCM | `radio.md`, `security.md` |
 | Clock | No 32 kHz crystal on either half (internal LSI); 32 MHz HSE crystal required | `radio.md` |
 | Power | LiFePO4 cell direct to VDD (no LDO), CN3058E linear charger from USB-C VBUS | `power.md` |
 | Off switch | None. Firmware shutdown (0.3 µA) | `power.md` |
-| Trackpad | Azoteq TPS43-201A-S (IQS572), I2C + RDY, right half | `trackpad.md` |
+| Trackpad | Azoteq TPS43-201A-S (IQS572), I2C + RDY, one per half (right: pointer; left: scroll/gestures/volume) | `trackpad.md` |
 | Switches | Kailh Choc v1 (Ambients silent), Choc v1 hotswap sockets, 17.5×17 mm pitch, Cheapino-derived stagger + thumb arc | `mechanical.md` |
-| PCB | One reversible PCB for both halves, all SMD on one face, JLC assembly | `pcb.md` |
-| Case | PCB + 3D-printed bottom plate (battery pocket); printed/resin keycaps; printed trackpad overlay | `mechanical.md` |
+| PCB | One reversible PCB for both halves, all SMD on one face, hand-soldered (no PCBA) | `pcb.md` |
+| Case | 3D-printed open-bottom frame (PCB underside visible), battery tray + lid, trackpad bay, recess for a bought tenting hinge; printed/resin keycaps; printed trackpad overlay | `mechanical.md` |
 | Firmware | C on WCH EVT SDK (openwch/ch592), Makefile, no MounRiver | `firmware.md` |
 | CAD | KiCad (project in `pcb/`) | `pcb.md` |
 
 ## Layout
-Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10°/−23° thumb arc, shifted inward to fit 100×100 PCB). Left adds a 3-key block under pinky/ring columns on the TP nets = 21. Right: 18 + TPS43, trackpad may overhang PCB edge. Coordinates: `pcb.md` § Key geometry.
+Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10°/−23° thumb arc, shifted inward to fit 100×100 PCB) + TPS43 beside the inner column (between the halves), overhanging the inner PCB edge. Battery in the lower outer corner. Former left-only 3-key block removed (unwanted). Coordinates: `pcb.md` § Key geometry.
 
 ## Repo (v2 paths; v1 paths `conifer/`, `kicad/`, `cad/*.stl`, `jlcpcb/` untouched)
 | Path | What |
@@ -39,10 +39,10 @@ Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10�
 | `docs/` | this design set |
 | `pcb/` | KiCad v2 project + `lib/` (LCSC imports) |
 | `firmware/` | v2 firmware (empty; plan in `firmware.md`) |
-| `cad/v2/` | 3D-print sources (empty; plan in `mechanical.md`) |
+| `cad/v2/` | case: `case.py` + `out/` (STL, STEP) |
 
 ## Docs
 `mcu.md` · `pinout.md` · `power.md` · `radio.md` · `trackpad.md` · `security.md` · `pcb.md` · `bom.md` · `mechanical.md` · `firmware.md` · `verification.md` · `sources.md`
 
 ## Status
-Architecture and parts settled on paper. Not built. Open: physical layout, schematic, routing, case, all firmware, prototype tests (`verification.md`).
+Architecture and parts settled on paper. Not built. Schematic, layout and routing done (DRC clean). Case modeled, not printed. Open: all firmware, prototype tests (`verification.md`).

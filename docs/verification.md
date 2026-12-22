@@ -35,8 +35,11 @@
 | 6 | All current/battery estimates | PPK2 / µCurrent: idle, typing, trackpad |
 | 7 | Cell availability (LTOPOW LFP602037 + PCM + JST, small qty) and charge rating ≥0.8C | email supplier |
 | 8 | Host controller accepts 7.5 ms in practice | `btmon` |
-| 9 | 4.7 µF on CN3058E VIN instead of 1 µF; shared VDD33/BAT cap | bench (hot-plug) |
+| 9 | 4.7 µF on CN3058E VIN instead of 1 µF | bench (hot-plug) |
 | 10 | ~~JLC basic/extended status + stock~~ checked 2026-12-11 via pcbparts (all in stock; see bom.md). Recheck at order time | `jlc_stock_check` |
+| 12 | Antenna match on 1.6 mm FR4 with trackpad + case (TI reference board is thinner) | NanoVNA; trim tip / C7 |
+| 13 | Kailh PG1350 socket fit in `SW_Choc_v1_Hotswap_Reversible` | print `layout-1to1` / one test board before ordering 36 sockets' worth |
+| 14 | Trackpad suspend/resume over I2C, NRST recovery | bench |
 | 11 | CN3058E 3.6 V CV ±1.5% vs CH592 3.6 V operating max | expected fine (abs max 4.2 V); observe on bench |
 
 ## Prototype test list

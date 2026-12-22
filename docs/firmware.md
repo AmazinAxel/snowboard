@@ -15,13 +15,13 @@ C on WCH EVT SDK (openwch/ch592). Not Rust (closed BLE lib linking + BLE/RF coex
 ## Structure (planned)
 | Module | Job |
 |---|---|
-| `keys` | 21/18 GPIO inputs, pull-up, edge interrupt wake, eager per-key debounce |
+| `keys` | 18 GPIO inputs, pull-up, edge interrupt wake, eager per-key debounce |
 | `keymap` | layers, combos, home-row mods; L/R maps; side byte from DataFlash |
 | `hid_ble` | left: HID over GATT, bonding/security (`security.md`), battery service (both halves' levels), conn params per OS |
 | `hid_usb` | left wired mode, HID only in production; CDC logging dev builds only |
 | `split` | RF_PHY link: left windows via `LL_ConnectEventRegister`/`timeUs`, right sync/tracking/retry (`radio.md`) |
 | `crypto` | AES-128-CCM on hw AES, counters in DataFlash |
-| `trackpad` | right: IQS5xx I2C (event mode, RDY wake), gestures → mouse reports |
+| `trackpad` | both: IQS5xx I2C (event mode, RDY wake). Right: pointer + gestures → mouse reports over split link. Left: scroll/gestures/volume → HID directly |
 | `power` | sleep/shutdown (soft-off), wake sources, battery monitor cutoff ~2.9 V, charge estimate (%), LSI calibration |
 | `update` | signed IAP loader (optional lockdown) |
 

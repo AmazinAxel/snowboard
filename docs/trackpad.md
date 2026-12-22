@@ -1,7 +1,7 @@
 # Trackpad: Azoteq TPS43-201A-S
 
 ## Choice
-TPS43-201A-S: 43×40 mm rounded rect, IQS572 controller, 2048×1792, I2C, 1.65–3.6 V, ZIF connector (HW rev 2), adhesive only/no overlay (option A). Mouser (in stock soon); Keycapsss ~€12 (unavailable at time of check). IQS572 is NRFND → buy a spare. Mounted on the right half over the left-only key block (below pinky/ring columns, outer bottom corner), overhanging the PCB edge.
+TPS43-201A-S: 43×40 mm rounded rect, IQS572 controller, 2048×1792, I2C, 1.65–3.6 V, ZIF connector (HW rev 2), adhesive only/no overlay (option A). Mouser (in stock soon); Keycapsss ~€12 (unavailable at time of check). IQS572 is NRFND → buy a spare. One per half, beside the inner column (between the halves), turned 90° (40 wide × 43 deep; swap axes in firmware), overhanging the inner PCB edge. Right: pointer. Left: scroll, gestures, volume.
 
 ## Connector
 6-pin ZIF, 0.5 mm pitch (Holykeebs guide; not stated in Azoteq text). Pinout per datasheet v1.06 (Aug 2025):
@@ -11,9 +11,10 @@ TPS43-201A-S: 43×40 mm rounded rect, IQS572 controller, 2048×1792, I2C, 1.65�
 | Signal | RDY | NRST | GND | VDDHI | SCL | SDA |
 
 Pre-Dec-2022 modules (2016 datasheet): 1 RDY, 2 SDA, 3 GND, 4 VDDHI, 5 SCL, 6 NRST. Check the received module.
-- NRST: leave unconnected (permanent internal pull-up, IQS5xx §10.2.8).
+- NRST: to PB12, driven open-drain (permanent internal pull-up, IQS5xx §10.2.8).
 - Board socket: XUNPU FPC-05FB-6PH20 (`C2856827`), flip-top, dual contact → FFC A/B orientation doesn't matter. 6-pin 0.5 mm FFC cable.
-- I2C pull-ups: 2× 5.1 k on right (CH592 internal pull-ups source only 25–90 µA ≈ 37–132 kΩ: too slow for 100 kHz; slow bus keeps MCU awake longer per read).
+- Mirroring: the board is flipped on one half, so its ZIF order is mirrored relative to the (never mirrored) module: 1↔6, 2↔5, 3↔4. That half needs a reversed conductor order (one half-twist fold in the FFC, or module rotated 180° with a U-bend). Wrong order swaps GND and VDDHI: buzz out both halves with a meter before connecting a module.
+- I2C pull-ups: 2× 5.1 k on both halves (CH592 internal pull-ups source only 25–90 µA ≈ 37–132 kΩ: too slow for 100 kHz; slow bus keeps MCU awake longer per read).
 - Supply: straight from BAT node (1.65–3.6 V ok). Power-on slope ≥100 V/s.
 
 ## Currents (IQS5xx-B000 datasheet bench table, 3.3 V)
@@ -25,13 +26,14 @@ Pre-Dec-2022 modules (2016 datasheet): 1 RDY, 2 SDA, 3 GND, 4 VDDHI, 5 SCL, 6 NR
 | 40 ms | 690 µA | 975 µA | 370 µA |
 | 80 ms | 346 µA | 483 µA | 185 µA |
 | LP (ALP) 80 / 160 / 320 / 640 ms | 48 / 25 / 13 / 7 µA (one table for all) | | |
-| Suspend | 0.4 µA typ (wake needs SW_IN pin; we have none) | | |
+| Suspend | 0.4 µA typ. Touch can't wake it; the MCU can, over I2C (§7.3: address it, NACK, wait ~150 µs, address again, clear the suspend bit) | | |
 TPS43 module datasheet lists currents as TBD → IQS572 chip numbers used. Module datasheet "<40 µA active sensing LP mode".
 
 ## Configuration plan
-- Active: 10 ms (or 15 ms for −30%). Idle/LP via built-in mode timeouts; resting = ALP 80 ms (first touch ≤80 ms) or 160 ms.
+- Active: 10 ms (or 15 ms for −30%). Idle/LP via built-in mode timeouts; resting = ALP 80 ms on the right (first touch ≤80 ms), 160 ms on the left.
 - Event mode + RDY interrupt only; never poll.
-- Built-in gestures: tap, two-finger scroll, etc. → mouse reports over split link.
+- After a few minutes without touch or typing, and always before MCU shutdown: suspend. First keypress resumes it. Saves the 25–48 µA LP current overnight.
+- Built-in gestures: tap, two-finger scroll, etc. → mouse reports (right: over split link; left: sent directly).
 
 ## Rejected
 | Option | Why |

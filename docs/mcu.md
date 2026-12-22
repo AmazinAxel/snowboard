@@ -29,13 +29,13 @@ Only part meeting all constraints: cheapest with USB + full BLE roles + enough p
 | PHY6222/6252, TLSR8250, BK3432, JieLi AC63xx | cheaper but no USB and/or closed/hard SDK |
 
 ## Package/assembly
-QFN 0.4 mm + exposed pad: not iron-solderable. Plan: JLC assembles all SMD; user hand-solders hotswap sockets only. No leaded CH592 variant exists.
+QFN 0.4 mm + exposed pad, hand-soldered with an iron: lengthened pins + a 1.5 mm plated hole under the exposed pad (`pcb.md` § Hand assembly). No leaded CH592 variant exists.
 
 ## Config bits (user non-volatile config, via `wchisp config`)
 | Bit | Default | v2 setting | Why |
 |---|---|---|---|
 | `CFG_RESET_EN` (3) | 0 | 0 | PB23 is a key |
-| `CFG_DEBUG_EN` (4) | 1 | 0 | PB14/15 are I2C (right) / keys (left). Also fresh chips fail `wchisp verify` until debug is disabled (wchisp #93). |
+| `CFG_DEBUG_EN` (4) | 1 | 0 | PB14/15 are the trackpad I2C (both halves). Also fresh chips fail `wchisp verify` until debug is disabled (wchisp #93). |
 | `CFG_BOOT_EN` (6) | 1 | 1 for dev; 0 only after `security.md` lockdown test | ROM USB bootloader |
 | `CFG_ROM_READ` (7) | 1 (readable) | 0 for production | blocks programmer readout of keys |
 | `DOWNLOAD_CFG` | PB22 | PB22 | hold PB22 low at power-on → ROM ISP |

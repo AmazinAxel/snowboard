@@ -46,6 +46,9 @@ Plus debounce: eager (report on first edge). Slave/peripheral latency adds no in
 
 Linux: mainline `l2cap_conn_param_update_req` → `hci_check_conn_params` accepts min ≥ 6 (7.5 ms) and rejects only < 6. Controller firmware may impose its own floor; check with `btmon`. Debugfs `conn_min_interval` affects initial connection only.
 
+## Antenna placement
+Top inner corner of each half: the two antennas face each other across the gap, above the trackpads' ground planes and away from the hands, cells and USB plugs. Details: `pcb.md` § Key geometry, § Layout rules.
+
 ## Clock: no 32 kHz crystal
 - LSI after software calibration: 0.04% typ / 0.2% max (0–60 °C); 0.1/0.5% (−40–85 °C). BLE sleep-clock limit 500 ppm. Typical in spec; worst case exceeds.
 - Effect: peripheral widens its own RX windows (`ll_get_sca_own`; declare conservative SCA). Costs power, not connection loss. Worst case after fast temperature swing: missed event → retried next event (rare few-ms hiccup). Disconnect needs seconds of consecutive misses.

@@ -3,7 +3,7 @@
 
 TI AN043/SWRA117D meandered IFA, 50 ohm at 2.45 GHz (CH592 ANT: "connect the antenna directly").
 Reference PCB thickness differs from our 1.6 mm -> tune length on the bench (NanoVNA), see docs/radio.md.
-Keepout = antenna bbox + MARGIN, all copper layers: no vias/pours/footprints from other parts (tracks allowed: feed line; route nothing else through).
+Keepout = antenna bbox + MARGIN on three sides (feed side: ground starts right at the pads, as in the TI layout), all copper layers: no vias/pours/footprints from other parts (tracks allowed: feed line; route nothing else through).
 Rerun to regenerate: kpy pcb/scripts/make_antenna_fp.py
 """
 import glob
@@ -18,7 +18,7 @@ fp.SetFPID(pcbnew.LIB_ID("snowboard", "ANT_IFA_TI_SWRA117D"))
 # bbox of the radiating copper only (exclude feed pad 1 / ground pad 2 region? keep all copper: whole antenna is keepout-for-others)
 bb = fp.GetBoundingBox(False)
 m = pcbnew.FromMM(MARGIN)
-x0, y0, x1, y1 = bb.GetLeft() - m, bb.GetTop() - m, bb.GetRight() + m, bb.GetBottom() + m
+x0, y0, x1, y1 = bb.GetLeft() - m, bb.GetTop() - m, bb.GetRight() + m, bb.GetBottom()
 z = pcbnew.ZONE(fp)
 z.SetIsRuleArea(True)
 z.SetZoneName("ANT_KEEPOUT")
