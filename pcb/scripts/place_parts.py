@@ -1,5 +1,5 @@
 #!/usr/bin/env kpy
-"""Place non-key parts: electronics strip right of the inner column + antenna corner (pcb/ergogen/config.yaml), battery JST in the lower fill.
+"""Place non-key parts: electronics strip right of the inner column + antenna corner (pcb/ergogen/config.yaml), battery wire pads on the outer edge.
 
     kpy pcb/scripts/place_parts.py
 
@@ -33,9 +33,10 @@ PLACE = {
     "J1": (-1.5, 48.63, 180),
     "R2": (0.9, 43.6, 0),        # CC1  \ mirrored about J1's center line; VBUS passes between each one's pads
     "R3": (-3.9, 43.6, 180),     # CC2  /
-    # Power, in current order on two straight rows below the ring/middle columns, next to the battery corner:
+    # Cell wires: outer edge, between the two lower pinky switches, right beside the battery bay (+ toward the user)
+    "J4": (-8.85, 8.9, 90),
+    # Power, in current order on two straight rows below the ring/middle columns:
     #   cell -> F1 -> Q1 -> BAT node (C5, U2 pin 3)      VBUS -> C4 -> U2 pin 4      U2 pin 5 -> R1 -> R8 -> GND
-    "J4": (14.0, -4.2, 0),       # wire pads (+ left, - right)
     "F1": (16.5, -1.3, 0),
     "Q1": (28.2, -1.3, 180),
     "C5": (31.1, -1.2125, 270),  # BAT

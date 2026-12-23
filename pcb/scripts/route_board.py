@@ -6,7 +6,7 @@
 Coordinates = ergogen mm (y up), same as place_parts.PLACE. Moving a part means editing its paths here; DRC catches a miss.
 
 How it stays clean: MCU_KEY_PINS (gen_schematic.py) follows the order in which the tracks reach the keys, so nothing on
-F.Cu crosses. Rules: 45 degree corners only, straight into pad centers, parallel tracks 0.4 mm apart, no via in a pad. B.Cu carries only what must cross the fan: USB pair, VBUS, BAT, VDCIA, the boot key's last leg.
+F.Cu crosses. Rules: 45 degree corners only, straight into pad centers, parallel tracks 0.4 mm apart, no via in a pad. B.Cu carries only what must cross the fan: USB pair, VBUS, CELL_P, BAT, VDCIA, the boot key's last leg.
 """
 import math
 import sys
@@ -141,7 +141,10 @@ path("BAT", F, 0.5, (31.1, 1.15), (31.1, -0.35))
 path("BAT", F, 0.5, (29.1375, -0.35), (33.05, -0.35))
 
 # ---------------------------------------------------------------- cell and charger
-path("CELL_P", F, 0.6, (14.0, -4.2), (14.0, -2.775), (15.475, -1.3))
+# outer edge -> between SW1 and SW2 -> between SW1 and SW4 (under the pinky key's F.Cu track) -> fuse
+path("CELL_P", B, 0.6, (-8.85, 8.9), (8.2, 8.9), (10.3, 6.8), (10.3, 2.1), (13.7, -1.3))
+via("CELL_P", 13.7, -1.3)
+path("CELL_P", F, 0.6, (13.7, -1.3), (15.475, -1.3))
 path("VCELL", F, 0.6, (17.525, -1.3), (27.2625, -1.3))
 path("VBUS", F, 0.5, (34.4, -0.35), (37.8, -0.35))
 path("ISET", F, SIG, (35.75, 1.55), (37.8, 1.55))

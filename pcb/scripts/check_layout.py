@@ -16,7 +16,7 @@ PCB = Path(__file__).resolve().parents[1]
 MAX_XTAL_MM = 6.1      # crystal next to X32MI/O
 MAX_DCDC_MM = 7.6      # L1 + VDCI cap tight to VSW/VDCID
 MIN_BATT_MM = 15.0     # battery wire pads away from antenna; the pouch itself is placed by the case pocket
-CELL = (-22.1, -21.7, 26.9, -9.9)  # battery cell + clips x0, y0, x1, y1 in ergogen coords (docs/pcb.md): no board, no parts
+CELL = (-23.5, -7.5, -11.7, 41.5)  # battery cell + clips x0, y0, x1, y1 in ergogen coords (docs/pcb.md): no board, no parts
 EDGE_MM = 1.5          # USB-C mid-mount at board edge
 
 fails = []

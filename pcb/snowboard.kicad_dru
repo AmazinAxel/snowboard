@@ -7,3 +7,6 @@
 (rule "pcb_antenna_on_board_edge_AE1_TI_SWRA117D"
   (constraint edge_clearance (min 0mm))
   (condition "A.memberOfFootprint('AE1') || B.memberOfFootprint('AE1')"))
+(rule "battery_pads_J4_beside_switch_bodies_SW1_SW2_checked_by_case_py"
+  (constraint courtyard_clearance (min -5mm))
+  (condition "A.Reference == 'J4' || B.Reference == 'J4'"))

@@ -20,12 +20,10 @@ Goal: build N keyboards faster per unit. Nothing here changes the board or case;
 | PCBs | 1 | JLC 10 pcs (same price tier as 5 for ≤100×100) | one design for both halves |
 | Stencil | – | 1 | reused for every board |
 | Sockets, switches | 18 + 18 | 36N + spares (buy 100-packs) | per-unit drops with pack size |
-| M2×4 / M2×5 / M2 nuts | 3 / 1 / 4 | 100-packs | cents each in bulk |
-| Double-sided tape 0.15 mm | ~3 strips | one roll | |
 Combine LCSC + JLC in one shipment (one shipping fee, one customs event).
 
 ## Printing
-- Frames are ~12 g PETG each (`mechanical.md`); a 1 kg spool ≈ 30+ halves including lids, covers and failures. Filament is not the cost driver; printer time is.
+- Frames are ~7 g PETG each (`mechanical.md`); a 1 kg spool ≈ 90+ halves including lids, covers and failures. Filament is not the cost driver; printer time is.
 - Plate several parts per print: e.g. one L + one R frame per bed (148 × 93 each fits a 256 mm bed side by side), lids and covers together on a second plate. Overnight batches.
 - Settings matching the design: 0.4 nozzle, 2 walls (walls are exactly 0.8 mm, a third wall does nothing), 0.2 mm layers, 15% infill is irrelevant (almost all wall).
 - Stand-recess support: the roof spans 31–32 mm. PETG usually bridges that with bridging fan on; test once without support. If it holds, every frame saves support removal time + plastic.
@@ -33,7 +31,6 @@ Combine LCSC + JLC in one shipment (one shipping fee, one customs event).
 
 ## Assembly jigs (print once)
 - Socket-placing: none needed; the PG1350 has locating pegs. Tin one pad of all 36 sockets first, then place + reflow each, then do all second pads.
-- Nut press: an M2 screw from above pulls the nut into the trap; faster than pressing by finger.
 - Clip wires: cut all wires to length at once (strip + tin in one pass), heat-shrink pre-cut.
 
 ## Not worth it

@@ -114,10 +114,10 @@ parts = [
     # MCU block
     ("U1", "snowboard:CH592X_C42442063", "CH592X", "snowboard:QFN-32_L4.0-W4.0-P0.40-BL-EP2.8_HandSolder", "C42442063", "LR", 115, 55, mcu_nets),
     ("L1", "Device:L", "10uH shielded 1.35A", "Inductor_SMD:L_1008_2520Metric", "C207871", "LR", 30, 105, {"1": "VSW", "2": "VDCI"}),
-    ("C1", "Device:C", "4.7uF", FP_C, "C19666", "LR", 50, 105, {"1": "VDCI", "2": "GND"}),
+    ("C1", "Device:C", "4.7uF", FP_C, "C380325", "LR", 50, 105, {"1": "VDCI", "2": "GND"}),
     ("C2", "Device:C", "2.2uF", FP_C, "C23630", "LR", 70, 105, {"1": "VINTA", "2": "GND"}),
-    ("C3", "Device:C", "4.7uF", FP_C, "C19666", "LR", 90, 105, {"1": "BAT", "2": "GND"}),
-    ("Y1", "Device:Crystal_GND24", "32MHz 12pF", "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL_HandSolder", "C9009", "LR", 135, 105,
+    ("C3", "Device:C", "4.7uF", FP_C, "C380325", "LR", 90, 105, {"1": "BAT", "2": "GND"}),
+    ("Y1", "Device:Crystal_GND24", "32MHz 12pF", "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL_HandSolder", "C49158130", "LR", 135, 105,
         {"1": "XI", "3": "XO", "2": "GND", "4": "GND"}),
     ("AE1", "Device:Antenna_Shield", "2.4GHz IFA (TI SWRA117D)", "snowboard:ANT_IFA_TI_SWRA117D", "", "LR", 185, 100,
         {"1": "ANT", "2": "GND"}),
@@ -136,8 +136,8 @@ parts = [
         {"1": "GND", "2": "GND", "3": "BAT", "4": "VBUS", "5": "ISET"}),
     ("R1", "Device:R", "5.1k", FP_R, "C23186", "LR", 370, 50, {"1": "ISET", "2": "ISET2"}),
     ("R8", "Device:R", "5.1k", FP_R, "C23186", "LR", 382, 50, {"1": "ISET2", "2": "GND"}),
-    ("C4", "Device:C", "4.7uF", FP_C, "C19666", "LR", 395, 50, {"1": "VBUS", "2": "GND"}),
-    ("C5", "Device:C", "4.7uF", FP_C, "C19666", "LR", 395, 70, {"1": "BAT", "2": "GND"}),  # charger BAT cap (U2 is far from U1/C3)
+    ("C4", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 50, {"1": "VBUS", "2": "GND"}),
+    ("C5", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 70, {"1": "BAT", "2": "GND"}),  # charger BAT cap (U2 is far from U1/C3)
     # Battery
     # Cell leads soldered straight to the board; holes work from either face
     ("J4", "Connector_Generic:Conn_01x02", "Cell wires +/-", "Connector_Wire:SolderWire-0.25sqmm_1x02_P4.2mm_D0.65mm_OD1.7mm", "", "LR", 246, 102,

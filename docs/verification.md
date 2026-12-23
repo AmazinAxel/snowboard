@@ -21,7 +21,7 @@
 | TPS43 pinout v1.06, NRST internal pull-up, 1.65–3.6 V, ZIF | Azoteq datasheets |
 | IQS5xx currents table | IQS5xx-B000 datasheet |
 | ME4075AM5G: 3.6 V CV ±1% (3.564–3.636), I=1000/R_PROG (10 k → 100 mA ±10%), CHRG → GND if unused, BAT leak 1 µA (2 max) with VCC = 0, stable without output cap when a cell is connected, VCC 4.0–6.5 V, pins 1 CHRG 2 GND 3 BAT 4 VCC 5 PROG | ME4075 datasheet V01 (C558564) |
-| LCSC parts C42442063, C558564, C9009, C2856827 exist; imported to KiCad lib | LCSC/JLC, easyeda2kicad |
+| LCSC parts C42442063, C558564, C49158130 (was C9009), C2856827 exist; imported to KiCad lib | LCSC/JLC, easyeda2kicad |
 
 ## Unconfirmed → prototype/supplier
 | # | Item | How to close |
@@ -43,6 +43,7 @@
 | 16 | FFC C7543471 (50 mm, same-side contacts): reaches the module ZIF with the half-twist / U-bend on the mirrored half, slack folds in the bay without lifting the trackpad; which face the module ZIF contacts are on | first assembled half; fallback opposite-side Kinghelm C5124653 (120 mm, low stock) |
 | 17 | F1 (200 mA hold) never trips during the 98 mA charge or BLE peaks at warm ambient; HL2305 blocks a reversed cell (meter: no current with the supply reversed) | bench supply in place of the cell, 40 °C |
 | 15 | Firmware cutoff at ~2.9 V actually shuts down (battery monitor IRQ), and watchdog reset re-checks it; ME4075 stops at ≤3.636 V | bench supply in place of the cell, swept down and up |
+| 18 | Case snaps: PCB hooks hold while pulling switches, springs survive repeated use, hooks print without support, lid and cover click without rattle | one test print (left frame, lid, cover) before the final set |
 | 11 | ME4075 3.6 V CV ±1% (max 3.636 V) vs CH592 3.6 V operating max | expected fine (abs max 4.2 V); observe on bench |
 
 ## Prototype test list

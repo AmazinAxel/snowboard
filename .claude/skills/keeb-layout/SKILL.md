@@ -4,7 +4,7 @@ description: Snowboard key geometry and switch placement (Ergogen → KiCad), re
 ---
 
 # Source files
-- `pcb/ergogen/config.yaml`: 18 points (left half as drawn; right = same PCB flipped). Zones: `matrix` (5 cols × 3 rows), `thumb` (3, absolute `adjust`). Lower-left corner (no board) = battery cell, both halves. Geometry: docs/pcb.md § Key geometry.
+- `pcb/ergogen/config.yaml`: 18 points (left half as drawn; right = same PCB flipped). Zones: `matrix` (5 cols × 3 rows), `thumb` (3, absolute `adjust`). Battery cell = outside the PCB along the outer (pinky) edge, both halves. Geometry: docs/pcb.md § Key geometry.
 - `pcb/scripts/place_keys.py` `KEYMAP`: point name → SW ref. SW1–18 = `KEY_<gpio>` (both halves), net per SW = `MCU_KEY_PINS` order in gen_schematic.py.
 - Units: 17.5 × 17 mm (`kx`, `ky`); caps printed, any size, may overhang the PCB. Board ≤ 100 × 100 (JLC price).
 
@@ -19,7 +19,7 @@ Points count must equal KEYMAP (script exits on mismatch). Ergogen y-up vs KiCad
 - Direct pin, no diodes: each switch = GPIO net ↔ GND. No matrix routing tools (kbplacer assumes diodes).
 - PB22 (boot) key: same physical position both halves — pick a key the user can hold while plugging in (not a thumb under the trackpad side).
 - GPIO↔key assignment is free (pinout.md): choose to shorten routes from U1 — edit gen_schematic `MCU_KEY_PINS` order, regen, `build_board.py`.
-- Trackpad (TPS43, 40 wide × 43 deep) overhangs the inner edge beside the inner column on both halves, ZIF beneath it. Battery corner: keep free of board and parts (`CELL` in check_layout.py).
+- Trackpad (TPS43, 40 wide × 43 deep) overhangs the inner edge beside the inner column on both halves, ZIF beneath it. Battery bay beside the outer edge: keep free of board and parts (`CELL` in check_layout.py).
 - Antenna end of board: no switches/battery near it (check_layout).
 - Stagger/thumbs settled (Cheapino-derived, user-approved); change only on request.
 - Ergogen footprints (ceoloide) not used: KiCad parts come from the schematic; ergogen only provides points + outline.

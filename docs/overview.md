@@ -26,12 +26,12 @@ v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: 
 | Trackpad | Azoteq TPS43-201A-S (IQS572), I2C + RDY, one per half (right: pointer; left: scroll/gestures/volume) | `trackpad.md` |
 | Switches | Kailh Choc v1 (Ambients silent), Choc v1 hotswap sockets, 17.5×17 mm pitch, Cheapino-derived stagger + thumb arc | `mechanical.md` |
 | PCB | One reversible PCB for both halves, all SMD on one face, hand-soldered (no PCBA) | `pcb.md` |
-| Case | 3D-printed open-bottom frame (PCB underside visible), battery tray + lid, trackpad bay, recess for a bought tenting hinge; printed/resin keycaps; printed trackpad overlay | `mechanical.md` |
+| Case | 3D-printed open-bottom frame (PCB underside visible), snap fit without screws, battery bay along the outer edge + lid, trackpad bay, recess for a bought tenting hinge; printed/resin keycaps; printed trackpad overlay | `mechanical.md` |
 | Firmware | C on WCH EVT SDK (openwch/ch592), Makefile, no MounRiver | `firmware.md` |
 | CAD | KiCad (project in `pcb/`) | `pcb.md` |
 
 ## Layout
-Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10°/−23° thumb arc, shifted inward to fit 100×100 PCB) + TPS43 beside the inner column (between the halves), overhanging the inner PCB edge. Battery in the lower outer corner. Former left-only 3-key block removed (unwanted). Coordinates: `pcb.md` § Key geometry.
+Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10°/−23° thumb arc, shifted inward to fit 100×100 PCB) + TPS43 beside the inner column (between the halves), overhanging the inner PCB edge. Battery along the outer edge, opposite the trackpad. Former left-only 3-key block removed (unwanted). Coordinates: `pcb.md` § Key geometry.
 
 ## Repo (v2 paths; v1 paths `conifer/`, `kicad/`, `cad/*.stl`, `jlcpcb/` untouched)
 | Path | What |
