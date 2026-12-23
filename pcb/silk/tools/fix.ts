@@ -30,7 +30,8 @@ const holesOf = (id: string, dx: number) => {
     const h = { x: g("cx") + dx, y: g("cy") + 0.05, r: g("r") }, key = `${h.x.toFixed(1)},${h.y.toFixed(1)}`;
     if (h.r >= 0.7 && h.r > (m.get(key)?.r ?? 0)) m.set(key, h);
   }
-  return [...m.values()].filter(h => Math.hypot(h.x - 164, h.y - 58) > 1.5);   // thermal hole of the old charger: gone
+  return [...m.values()].filter(h => Math.hypot(h.x - 164, h.y - 58) > 1.5)   // thermal hole of the old charger: gone
+    .filter(h => ![28.35, 181.6].some(x => Math.hypot(h.x - x, h.y - 63.35) < 0.5));      // old battery wire pad, front and back: gone
 };
 // replace the traced polygon ring: extend the art found just outside it inward, then cut a true circle
 function roundHole(A: any[], h: Hole) {

@@ -38,7 +38,7 @@ cell − ─ J4.2 ─ GND
 Protection IC removed 2026-12-23 (user decision): HY2112-AB + FS8205A + 2× 470 Ω + 100 nF. Saves 5 parts / 4 part types per board and its 3–6 µA constant drain. Accepted risks:
 - Charger failing high would overcharge the cell; nothing else stops it. LiFePO4 is the most tolerant lithium chemistry, but don't leave a half charging unattended for days.
 - A firmware hang with the radio on drains the cell below 2.5 V and can ruin it (not a fire risk for LiFePO4). Firmware should run the watchdog so a hang resets into the cutoff check. The ME4075 trickle-charges below 2.4 V; a cell that sat near 0 V should be replaced, not recharged.
-- Not covered: the clips and wires in front of F1. Insulate both, keep them short, never let them touch.
+- Not covered: the clips, wires and the CELL_P track (J4 → F1, ~29 mm on B.Cu under solder mask) in front of F1. Insulate clips and wires, keep them short, never let them touch.
 
 Battery %: LiFePO4 is flat ~3.2–3.3 V most of its range → voltage only gives a reliable low-battery warning. Percent = firmware charge estimate from activity. Full-charge reset point without a CHRG pin: USB present and VBAT ≥ ~3.55 V (CV phase) → mark 100%. (A CHRG status pin was considered for the 2 spare left pins; user chose 2 extra keys.)
 

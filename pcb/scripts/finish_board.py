@@ -25,8 +25,8 @@ VIA, DRILL = 0.6, 0.3
 RF_AREA = (72.6, 51.67, 89.7, 59.1)   # ergogen mm: no copper but AE1, up to the board edges
 # text, x, y, layer, size, rotation. Battery polarity only: the rest of the silk is art (pcb/silk/art.svg).
 SILK = [
-    ("+", 14.0, -6.9, "F", 1.5, 0), ("-", 18.2, -6.9, "F", 1.5, 0),
-    ("+", 14.0, -6.9, "B", 1.5, 0), ("-", 18.2, -6.9, "B", 1.5, 0),
+    ("+", -6.6, 8.9, "F", 1.5, 0), ("-", -6.6, 13.1, "F", 1.5, 0),
+    ("+", -6.6, 8.9, "B", 1.5, 0), ("-", -6.6, 13.1, "B", 1.5, 0),
 ]
 # part refs moved off neighbouring pads (ergogen mm)
 REFS = {"F1": (16.5, 0.4), "SW3": (0, 42.15), "R5": (86.1, 15.6)}

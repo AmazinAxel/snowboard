@@ -1,6 +1,6 @@
 # Snowboard v2 key geometry (docs/pcb.md § Key geometry). Cheapino stagger + thumb arc, Choc 17.5 x 17,
 # thumbs shifted inward to fit a <=100 x 100 PCB. Left half as drawn; right half = same PCB flipped.
-# 18 positions per half: 15 matrix + 3 thumbs. Lower-left corner = battery cell. TPS43 trackpad overhangs the inner edge beside the inner column (both halves).
+# 18 positions per half: 15 matrix + 3 thumbs. Battery cell = outside the PCB, along the pinky edge. TPS43 trackpad overhangs the inner edge beside the inner column (both halves).
 # Origin = pinky bottom key. Ergogen y is up.
 # Build: pcb/scripts/ergogen.sh  -> pcb/ergogen/out/points/points.yaml + outlines/*.dxf
 meta:
@@ -65,8 +65,8 @@ outlines:
       where: matrix_pinky_bottom
       adjust.shift: [84.85, 23.55]
       size: [9.7, 71.1]
-    # lower board, full width: x -10.1..89.7, y -8.3..2.5 (battery JST, stiffness for the thumb arc).
-    # Its bottom edge left of x 29.3 = top of the battery corner.
+    # lower board, full width: x -10.1..89.7, y -8.3..2.5 (power parts, stiffness for the thumb arc).
+    # Nothing in front of its bottom edge left of x 29.3 (was the battery corner).
     - what: rectangle
       where: matrix_pinky_bottom
       adjust.shift: [39.8, -2.9]
@@ -86,8 +86,7 @@ outlines:
       where: matrix_pinky_bottom
       adjust.shift: [84.85, -11.375]
       size: [9.7, 8.75]
-    # battery corner = no board: x < 29.3, y < -8.3. Cell LFP602037 (37 x 20) at x -9.6..27.4, y -30..-10, in the PCB plane.
-    # Open on two sides: a cell up to ~37 x 38 fits without a PCB change (only the case grows).
+    # no board at x < 29.3, y < -8.3 (empty corner). Cell: beside the board, x -23.5..-11.7, y -7.5..41.5, in the PCB plane.
     # gap under the middle column's bottom key: x 26..44, y -1..8.1
     - what: rectangle
       where: matrix_pinky_bottom

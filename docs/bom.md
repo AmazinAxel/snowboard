@@ -6,9 +6,9 @@ Rule: minimize distinct part types (minimum orders + JLC extended fees cost more
 | # | Part | LCSC | Left | Right | Notes |
 |---|---|---|---|---|---|
 | 1 | CH592X | C42442063 | 1 | 1 | Extended |
-| 2 | 32 MHz crystal 3225, 12 pF ±10 ppm (YXC X322532MOB4SI) | C9009 | 1 | 1 | Alt 2016: C2682773, NDK C1986260 (10 pF) |
+| 2 | 32 MHz crystal 3225, 12 pF ±10 ppm, ±20 ppm stability (JLYE Y322532MFBCX) | C49158130 | 1 | 1 | ~$0.06. Same pads + pinout (1/3 crystal, 2/4 GND) as the YXC C9009 it replaced ($0.09). Datasheet: ESR 40 Ω max (17–39 MHz, same as C9009), C0 3 pF max, drive 100 µW max. Alt 2016: C2682773, NDK C1986260 (10 pF) |
 | 3 | 10 µH shielded wire-wound inductor 1008 (Sunltech SLW252012P100MST, Isat 1.35 A, 500 mΩ) | C207871 | 1 | 1 | DC-DC; omitting = RX 7.5 mA, ~−40% battery. Shielded: less switching field into the crystal/antenna next to it; ~$0.03. Was C54620320 (0805 unshielded), before that C1046 (15 mA multilayer signal inductor, 1.15 Ω: wrong for DC-DC) |
-| 4 | 4.7 µF 0603 16 V (CL10A475KO8NNNC) | C19666 | 4 | 4 | VDCID, VDD33, charger VIN, charger BAT |
+| 4 | 4.7 µF 0603 16 V X5R (CCTC TCC0603X5R475K160CT) | C380325 | 4 | 4 | VDCID, VDD33, charger VIN, charger BAT. ~$0.01; replaced Samsung C19666 (same spec, ~2× price) |
 | 5 | 2.2 µF 0603 16 V (CL10A225KO8NNNC) | C23630 | 1 | 1 | VINTA |
 | 6 | 5.1 k 0603 1% | C23186 | 6 | 6 | 2× CC, 2× I2C pull-ups, 2× in series = charger R_PROG (R1 + R8, 10.2 k, ~98 mA) |
 | 7 | ME4075AM5G LiFePO4 charger, SOT-23-5 | C558564 | 1 | 1 | Extended, ~$0.07. Replaced CN3058E (C112011, SOP-8 + exposed pad) |
@@ -48,7 +48,10 @@ Keycaps, plates, overlay: 3D printed/resin (filament only). Order spares of U1, 
 | Typeractive: 40 Choc v1 Red/Brown + 40 sockets, free shipping over $25 | 31 |
 | DigiKey: 2× TPS43 + USPS | 16 |
 | JLC 5 bare PCBs + LCSC parts, combined shipment, ~35% duty (estimate) | ~36 |
-| AliExpress: 10440 cells $9.49 shipped + M2 screws | ~13 |
-| **Total** | **~96** |
+| AliExpress: 10440 cells $9.49 shipped | ~10 |
+| **Total** | **~93** |
 Ambients instead of Red/Brown: ~+15 and shipping. TPS43 from AliExpress instead: ~+15.
 Building several: buy quantities, stencil, PCBA option in `production.md`.
+
+## Cost review (2026-12-23)
+Every line checked against LCSC alternatives (pcbparts snapshot). Applied: crystal C9009 → C49158130, 4.7 µF C19666 → C380325 (same footprints, ~$0.16/keyboard). Kept, cheaper exists but needs board/case change for cents: USB-C (MM0.54 C5345941 −$0.10 but off-center on the flipped half; ~$0.10 sink-1.6 types need new notch + case), ZIF (HCTL C5213748 −$0.08, different footprint), AAA clips (MY-AAA-03 etc., case pocket sized to 19-J/20-J). Already cheapest fit: CH592X, ME4075, HL2305, PTC, inductor, R. LCSC parts ≈ $6 per keyboard incl. spares; shipping + duty dominate → combine with the JLC order. Biggest optional cut: TPS43 per half (~$5) + its J3/FFC/2 pull-ups (leave unpopulated).
