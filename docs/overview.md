@@ -21,7 +21,7 @@ v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: 
 | Host link | BLE HID from left half; USB HID wired fallback on left | `radio.md` |
 | Split link | WCH 2.4G RF_PHY (inside BLE lib), left listens in windows after BLE events, AES-128-CCM | `radio.md`, `security.md` |
 | Clock | No 32 kHz crystal on either half (internal LSI); 32 MHz HSE crystal required | `radio.md` |
-| Power | LiFePO4 10440 cell direct to VDD (no LDO), on-board protection (HY2112 + PTC), CN3058E linear charger from USB-C VBUS | `power.md` |
+| Power | LiFePO4 10440 cell direct to VDD (no LDO), PTC fuse + reverse-polarity FET (no protection IC: charger CV + firmware cutoff), ME4075 linear charger (SOT-23-5) from USB-C VBUS | `power.md` |
 | Off switch | None. Firmware shutdown (0.3 µA) | `power.md` |
 | Trackpad | Azoteq TPS43-201A-S (IQS572), I2C + RDY, one per half (right: pointer; left: scroll/gestures/volume) | `trackpad.md` |
 | Switches | Kailh Choc v1 (Ambients silent), Choc v1 hotswap sockets, 17.5×17 mm pitch, Cheapino-derived stagger + thumb arc | `mechanical.md` |

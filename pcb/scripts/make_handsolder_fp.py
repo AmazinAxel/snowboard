@@ -31,5 +31,4 @@ def crystal(l):  # pads: 0.3 further out sideways
     return re.sub(r"\(at (-?)1\.10 ", r"(at \g<1>1.25 ", l).replace("(size 1.400 1.200)", "(size 1.700 1.200)")
 
 variant("QFN-32_L4.0-W4.0-P0.40-BL-EP2.8", qfn, [hole(33, 0, 0, 2.5, 1.5)])
-variant("SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3", lambda l: l, [hole(9, 0, -0.05, 2.25, 1.5)])
 variant("CRYSTAL-SMD_4P-L3.2-W2.5-BL", crystal)

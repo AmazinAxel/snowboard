@@ -1,6 +1,6 @@
 #!/usr/bin/env kpy
 """Hand-defined, locked copper for the nets where geometry matters: antenna feed, crystal, DC-DC loop, VINTA,
-MCU/ZIF supply stubs, U1/U2 thermal vias. Run after place_parts.py, before route_nets.py (which keeps this copper).
+MCU/ZIF supply stubs, U1 thermal vias. Run after place_parts.py, before route_nets.py (which keeps this copper).
 
     kpy pcb/scripts/route_critical.py       # deletes ALL tracks/vias/zones first
 
@@ -44,19 +44,8 @@ TRACKS = [  # net, layer, width, points
     ("GND", B, 0.6, [(83.75, 38.2), (83.75, 35.2), (81.75, 35.2)]),
     ("CELL_P", F, 0.6, [(14.0, -4.2), (14.0, -2.9), (15.4, -1.5)]),      # cell + to the fuse
     ("VCELL", F, 0.6, [(17.525, -1.5), (18.025, -1.0), (27.4, -1.0), (27.7, -1.3)]),  # to the reverse-polarity FET
-    ("VCELL", F, 0.3, [(26.01, -1.0), (26.01, -2.25)]),
-    # cell - through the protection FETs; U3 senses CELL_N at J4 over its own B.Cu track
-    ("CELL_N", F, 0.6, [(18.2, -4.2), (18.47, -3.93), (20.94, -3.93)]),
-    ("CELL_N", F, 0.3, [(20.79, -3.93), (20.79, -2.25)]),
-    ("CELL_N", B, 0.3, [(18.2, -4.2), (18.47, -3.93), (29.75, -3.93)]),
-    ("CELL_N", F, 0.3, [(29.75, -3.93), (28.53, -3.93)]),
-    ("FET_D", F, 0.5, [(20.94, -4.88), (23.64, -4.88)]),
-    ("FET_OD", F, 0.2, [(23.64, -3.93), (25.83, -3.93)]),
-    ("FET_OC", F, 0.2, [(23.64, -5.83), (25.83, -5.83)]),
-    ("PROT_CS", F, 0.2, [(25.83, -4.88), (26.75, -4.88), (26.9, -5.03), (26.9, -7.5)]),
-    ("PROT_VDD", F, 0.2, [(28.53, -4.88), (27.45, -4.88), (27.45, -3.41), (27.2, -3.16), (24.6, -3.16), (24.19, -2.75), (24.19, -2.25)]),
-    ("PROT_VDD", F, 0.2, [(24.19, -2.25), (22.56, -2.25)]),
-    ("GND", F, 0.5, [(20.94, -5.83), (19.6, -5.83), (19.3, -6.4)]),
+    # cell - straight to GND: pad -> stitching via below it (pours do the rest)
+    ("GND", F, 0.6, [(18.2, -4.2), (19.3, -5.3), (19.3, -6.4)]),
     # USB full-speed pair: J1 row A/B ties, then side by side (DN above) through the channel below the top row.
     ("USB_DN", F, 0.2, [(-1.75, 46.06), (-1.8, 44.9)]),
     ("USB_DN", B, 0.2, [(-1.8, 44.9), (-0.6, 44.9)]),
@@ -73,8 +62,7 @@ VIAS = [  # net, x, y
     ("USB_DN", -1.8, 44.9), ("USB_DN", -0.6, 44.9), ("USB_DN", 5.4, 42.4), ("USB_DN", 88.25, 44.85),
     ("USB_DP", 4.9, 41.75), ("USB_DP", 88.95, 44.0),
     ("GND", 81.4, 20.75), ("GND", 83.75, 38.2), ("GND", 81.75, 35.2), ("GND", 84.2, 50.6),
-    ("VDCI", 82.4, 38.7), ("VDCI", 81.0, 44.7), ("CELL_N", 29.75, -3.93), ("GND", 19.3, -6.4),
-    *[("GND", 35.8 + dx, 1.2 + dy) for dx in (-1.35, 1.35) for dy in (-0.7, 0.7)],  # charger heat into both pours
+    ("VDCI", 82.4, 38.7), ("VDCI", 81.0, 44.7), ("GND", 19.3, -6.4),
 ]
 
 def netof(board, name):

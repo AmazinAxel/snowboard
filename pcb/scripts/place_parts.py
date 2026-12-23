@@ -34,18 +34,14 @@ PLACE = {
     "R3": (-7.0, 44.3, 180),      # CC2
     # Power: cell -> protection -> Q1 -> charger in the gap below the ring/middle columns, next to the battery corner
     "J4": (14.0, -4.2, 0),       # wire pads (+ left, - right)
-    # Cell protection: minus lead J4 -> Q2 -> GND, gates straight across to U3; plus lead J4 -> F1 -> Q1. Courtyards touch: no slack here
+    # Plus lead J4 -> F1 -> Q1; minus lead J4 -> GND
     "F1": (16.5, -1.5, 0),
-    "Q2": (22.29, -4.88, 0),
-    "U3": (27.18, -4.88, 0),
-    "C6": (21.65, -2.25, 180),   # VDD to CELL_N
-    "R6": (25.1, -2.25, 180),    # VDD
-    "R7": (25.99, -7.5, 0),      # CS
     "Q1": (28.8, -1.3, 180),
-    "U2": (35.8, 1.2, 180),
+    "U2": (35.0, 1.2, 180),      # ME4075 SOT-23-5
     "C5": (31.6, -2.4, 270),     # BAT
     "C4": (31.6, 4.2, 90),       # VBUS
-    "R1": (40.6, 4.2, 270),      # ISET
+    "R1": (40.6, 4.2, 270),      # PROG, 5.1k
+    "R8": (38.6, 1.2, 270),      # PROG, 5.1k in series with R1 (10.2k)
     # M2 holes: heads clear every switch body
     "H1": (10.7, -5.6, 0), "H2": (53.5, 56.0, 0), "H3": (86.2, 3.0, 0), "H4": (48.6, -22.45, 0),
 }

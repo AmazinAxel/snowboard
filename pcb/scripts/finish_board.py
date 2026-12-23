@@ -24,8 +24,8 @@ SILK = [
     ("+", 14.0, -6.9, "F", 1.5, 0), ("-", 18.2, -6.9, "F", 1.5, 0),
     ("+", 14.0, -6.9, "B", 1.5, 0), ("-", 18.2, -6.9, "B", 1.5, 0),
 ]
-# part refs in the packed cell-protection corner, moved off neighbouring pads (ergogen mm)
-REFS = {"F1": (16.5, 0.2), "C6": (21.65, -0.3), "R6": (25.1, -0.3), "Q2": (22.3, -7.4), "R7": (28.6, -7.5), "U3": (31.0, -5.2)}
+# part refs moved off neighbouring pads (ergogen mm)
+REFS = {"F1": (16.5, 0.2)}
 
 def xy(p):  # KiCad position -> ergogen mm
     return pcbnew.ToMM(p.x) - ORIGIN[0], ORIGIN[1] - pcbnew.ToMM(p.y)
