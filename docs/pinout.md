@@ -7,7 +7,7 @@ PA4–PA15 (12), PB0, PB4, PB6, PB7, PB10, PB11, PB12, PB13, PB14, PB15, PB22, P
 | Use | Pins | Left | Right |
 |---|---|---|---|
 | USB D−/D+ | PB10 / PB11 | ✓ | ✓ |
-| Trackpad (TP nets) | PB14 (SDA), PB15 (SCL), PB13 (RDY), PB12 (NRST) | trackpad | trackpad |
+| Trackpad (TP nets) | PB14 (SDA), PB15 (SCL), PA8 (RDY), PA9 (NRST) | trackpad | trackpad |
 | Keys (both halves) | remaining 18 incl. PA10/PA11, PB22, PB23 | 18 | 18 |
 | **Total keys** | | **18** | **18** |
 | Battery sense | internal VBAT ADC channel | 0 pins | 0 pins |
@@ -28,7 +28,7 @@ One PCB, flipped for the other half → every footprint position is on the same 
 - PB14/PB15: hardware I2C (TIO/TCK debug pins) → `CFG_DEBUG_EN=0`.
 - PA10/PA11 (X32KI/O): free because no 32 kHz crystal. Adding a crystal later costs these 2 keys on both halves (crystal pins have no bypass/external-clock mode; datasheet §6.4.2 requires crystal-only on both pins).
 - RDY: any GPIO; all are wake-capable.
-- NRST (PB12): open-drain, never driven high (module has the pull-up). Recovers a hung trackpad, which otherwise needs the cell unplugged (no power switch).
+- NRST (PA9): open-drain, never driven high (module has the pull-up). PA8/PA9 = UART1 RX/TX: no debug UART there; if the ROM bootloader idles TX high, NRST just stays high (same rail). Recovers a hung trackpad, which otherwise needs the cell unplugged (no power switch).
 - Key pins: input pull-up, switch to GND, falling/low-level interrupt wake. Eager debounce.
 
 ## How we got here (rejected options)
@@ -38,5 +38,5 @@ One PCB, flipped for the other half → every footprint position is on the same 
 - 32 kHz crystal dropped: on a reversible board PA10/PA11 can't be crystal on one half and keys on the other without losing 2 left positions; cost is ~10% left battery (see `radio.md`). Footprint may stay unpopulated for experiments only if it doesn't share nets with keys — it does, so omit it.
 
 ## Schematic assignment
-- TP_RDY = PB13 (pin 13, beside PB14/PB15).
-- Keys: nets `KEY_<gpio>` on the other 18 GPIO (SW1–SW18). Physical key ↔ GPIO mapping chosen for routing, in `MCU_KEY_PINS` order (`gen_schematic.py`); PB22 (boot) fixed to the same key position on both halves.
+- TP_RDY = PA8, TP_NRST = PA9 (pins 9, 10): with PB15/PB14 on pins 11, 12 they leave U1 in ZIF pin order, no crossing. PB12/PB13 are keys.
+- Keys: nets `KEY_<gpio>` on the other 18 GPIO (SW1–SW18). Physical key ↔ GPIO mapping chosen for routing (order around the chip = order of the keys), in `MCU_KEY_PINS` order (`gen_schematic.py`); PB22 (boot) fixed to the same key position on both halves.

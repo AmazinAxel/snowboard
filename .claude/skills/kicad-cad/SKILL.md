@@ -24,9 +24,10 @@ Not used: cadquery (OCP clash), atopile (SIGILL), KiCad MCP servers (scripts + k
 | board sync | `kpy pcb/scripts/build_board.py` | replaces GUI F8: adds missing footprints (staging row y=200), sets nets, LCSC/Populate fields, symbol paths. Never moves existing parts. `--refresh` after editing any `.kicad_mod` (keeps position/rotation/side). `--force` = recreate (destroys layout; ask first). |
 | keys + outline | `kpy pcb/scripts/place_keys.py` | SW refs at ergogen points via `KEYMAP`; replaces Edge.Cuts only. |
 | other parts | `kpy pcb/scripts/place_parts.py` | absolute `PLACE` table (ergogen mm). |
-| critical copper | `kpy pcb/scripts/route_critical.py` | antenna feed, USB pair, DC-DC, crystal, thermal vias as locked tracks. DELETES all other tracks/zones. Moving U1/Y1/L1/C1–C3/R6/J1 → edit its `TRACKS`. |
-| route | `kpy pcb/scripts/route_nets.py` (run_in_background; ~5 min) | everything but GND, own maze router (`maze.c`, gcc) → `pcb/snowboard.routed.kicad_pcb`. Two nets left fighting = swap their pins in `MCU_KEY_PINS`. Fallback `autoroute.py` (Freerouting; stalls on this board). |
-| ground + silk | `kpy pcb/scripts/finish_board.py` | routed board → GND pours, stitching vias, silk → `snowboard.kicad_pcb`. Rerunnable. |
+| tracks | `kpy pcb/scripts/route_board.py` | every track and signal via, explicit coordinates, locked. DELETES all other tracks/zones. Moving a part → edit its `path(...)`; wrong pad position or net exits with an error. Track crossing another = reorder `MCU_KEY_PINS`, not a via. Autorouters (`route_nets.py`, `autoroute.py`) = fallback, jagged. |
+| ground | `kpy pcb/scripts/finish_board.py` | GND pours, stitching raster, label positions. In place, rerunnable. |
+| art | `kpy pcb/scripts/import_silk.py` | `pcb/silk/art.svg` (silk + metal) onto the board; rerun after any placement, routing or finish_board change. Changing the art: tables in `pcb/silk/tools/{mountains,cabin,decor}.ts`, then in `pcb/silk`: `bun tools/fix.ts art.orig.svg tools/keepout.json art.svg`; never edit `art.svg` by hand. "LEFT DARK" in the output = metal blocked by a track or pad: move the blade. |
+| case | `kpy cad/v2/board_geometry.py && python cad/v2/case.py` | after moving any part: fails on collisions with case, cover skirt, caps. |
 | check | `pcb/scripts/check.sh` | gen sync, ERC, doc nets, DRC + parity, `check_layout.py`. |
 | fab | `pcb/scripts/fab.sh` | DRC gate, KiKit JLC gerbers/BOM/CPL (LCSC field), iBOM, STEP, renders → `pcb/fab/` (gitignored). |
 

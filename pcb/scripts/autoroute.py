@@ -4,7 +4,7 @@
     kpy pcb/scripts/autoroute.py [--out pcb/snowboard.routed.kicad_pcb] [--passes N]
 
 Writes a NEW board by default (never overwrites the source); review render + DRC, then move it over.
-RF/USB/DC-DC/crystal come from route_critical.py as locked tracks: freerouting keeps existing copper.
+RF/USB/DC-DC/crystal come from route_board.py as locked tracks: freerouting keeps existing copper.
 GND is not routed here: finish_board.py pours it on both layers and stitches.
 kicad-cli has no DSN export -> needs pcbnew (run with kpy).
 """

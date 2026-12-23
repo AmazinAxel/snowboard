@@ -73,13 +73,14 @@ def u(key):
 # ---------------------------------------------------------------- design
 # Layout mirrors v1: dashed functional blocks with titles, short wire stub + net label on every
 # pin, GND as power symbols. Positions in mm on A3; everything snapped to the 1.27 grid.
-MCU_KEY_PINS = {  # pin number -> GPIO name, in SW1..SW18 order (place_keys.py KEYMAP). Chosen for short, uncrossed routes;
+MCU_KEY_PINS = {  # pin number -> GPIO name, in SW1..SW18 order (place_keys.py KEYMAP). Planar order: walking around
+    # the chip meets the keys in the order their tracks leave, so route_board.py needs no key via except the boot key's.
     # 24 GPIO = 18 keys + USB(2) + trackpad(4). SW17 must stay PB22 (boot).
-    "7": "PA6", "31": "PA12", "27": "PA5",    # pinky  bottom, home, top
-    "8": "PA7", "32": "PA11", "26": "PA4",    # ring
-    "9": "PA8", "1": "PA10", "28": "PA15",    # middle
-    "10": "PA9", "3": "PB0", "29": "PA14",    # index
-    "17": "PB7", "2": "PB6", "30": "PA13",    # inner
+    "17": "PB7", "1": "PA10", "30": "PA13",   # pinky  bottom, home, top
+    "7": "PA6", "32": "PA11", "29": "PA14",   # ring
+    "8": "PA7", "31": "PA12", "26": "PA4",    # middle
+    "13": "PB13", "2": "PB6", "27": "PA5",    # index
+    "14": "PB12", "3": "PB0", "28": "PA15",   # inner
     "18": "PB4", "20": "PB22", "19": "PB23",  # thumbs near, home, far
 }
 mcu_nets = {
@@ -87,8 +88,8 @@ mcu_nets = {
     "5": "VSW", "4": "VDCI", "25": "VDCI", "23": "VINTA",
     "22": "XI", "21": "XO", "24": "ANT",
     "16": "USB_DN", "15": "USB_DP",
-    "12": "TP_SDA", "11": "TP_SCL", "13": "TP_RDY",
-    "14": "TP_NRST",  # PB12: trackpad hard reset (hang recovery), open-drain in firmware
+    "12": "TP_SDA", "11": "TP_SCL", "9": "TP_RDY",   # PA8, PA9: next to SCL/SDA in ZIF pin order
+    "10": "TP_NRST",  # trackpad hard reset (hang recovery), open-drain in firmware
 }
 mcu_nets.update({n: f"KEY_{g}" for n, g in MCU_KEY_PINS.items()})
 

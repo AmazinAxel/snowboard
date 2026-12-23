@@ -1,5 +1,5 @@
 #!/usr/bin/env kpy
-"""Route every net route_critical.py left open (all but GND) with maze.c, a small negotiated-congestion router.
+"""Fallback: route every net route_board.py left open (all but GND) with maze.c, a small negotiated-congestion router.
 
     kpy pcb/scripts/route_nets.py          # pcb/snowboard.kicad_pcb -> pcb/snowboard.routed.kicad_pcb, ~1 min; needs gcc
 
