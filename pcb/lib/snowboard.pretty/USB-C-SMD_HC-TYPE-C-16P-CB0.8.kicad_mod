@@ -40,7 +40,6 @@
 	(pad 0 thru_hole oval (at 5.62 -1.42 0.00) (size 1.200 2.000) (layers *.Cu *.Mask)(drill oval 0.599998 1.399997))
 	(pad 0 thru_hole oval (at 5.62 2.58 0.00) (size 1.200 2.400) (layers *.Cu *.Mask)(drill oval 0.599998 1.799996))
 	(pad 0 thru_hole oval (at -5.62 2.58 0.00) (size 1.200 2.400) (layers *.Cu *.Mask)(drill oval 0.599998 1.799996))
-	(fp_circle (center -5.77 -2.52) (end -5.74 -2.52) (layer F.SilkS) (width 0.06))
 	(fp_circle (center -3.20 -2.60) (end -3.05 -2.60) (layer Cmts.User) (width 0.30))
 	(fp_circle (center -4.00 -2.75) (end -3.75 -2.75) (layer F.SilkS) (width 0.25))
 	(fp_line (start -4.47 4.68) (end -4.47 -1.82) (layer F.CrtYd) (width 0.05))

@@ -39,6 +39,7 @@ def netlist():
     comps = {}
     for c in root.iter("comp"):
         fields = {f.get("name"): (f.text or "") for f in c.iter("field")}
+        fields["_no_bom"] = any(p.get("name") == "exclude_from_bom" for p in c.iter("property"))
         fields["_tstamp"] = (c.findtext("tstamps") or "").split()[0] if c.findtext("tstamps") else ""
         comps[c.get("ref")] = (c.findtext("footprint") or "", c.findtext("value") or "", fields)
     pins = {}  # (ref, pad) -> net
@@ -96,6 +97,8 @@ def main():
                 print(f"{'refresh' if refresh else 'swap'} {ref} {fpid}")
             board.Add(fp)
         fp.SetValue(value)
+        if fields["_no_bom"]:
+            fp.SetExcludedFromBOM(True)
         if fields.get("_tstamp"):  # symbol link (sheet path) for schematic parity / cross-probe
             fp.SetPath(pcbnew.KIID_PATH(f"/{fields['_tstamp']}"))
         for k in ("LCSC", "Populate"):

@@ -3,7 +3,7 @@
 
     kpy pcb/scripts/place_parts.py
 
-Moves parts only: rerun route_critical.py, route_nets.py, finish_board.py afterwards. All SMD on F.Cu (reversible rule). Limits enforced by check_layout.py.
+Moves parts only: rerun route_board.py, finish_board.py, import_silk.py afterwards. All SMD on F.Cu (reversible rule). Limits enforced by check_layout.py.
 """
 import sys
 from pathlib import Path
@@ -16,32 +16,33 @@ from place_keys import ORIGIN, BRD  # noqa: E402
 PLACE = {
     # RF: antenna in the top inner corner (nearest the other half, clear of hands, cell, USB shell + cable)
     "AE1": (76.9, 52.1, 0),
-    "C7": (79.7, 46.9, 270),      # empty shunt pads for antenna tuning
-    # MCU at the top of the strip under the trackpad edge
-    "U1": (84.2, 43.0, 0),
-    "Y1": (84.45, 49.0, 0),      # XI straight up into pad 1, XO between the lower pads to pad 3
-    "C2": (81.45, 49.95, 90),      # VINTA
-    "L1": (84.4, 35.5, 270),     # DC-DC loop straight below VSW/VDCID
-    "C1": (81.75, 37.0, 270),     # VDCI
-    "C3": (84.4, 38.2, 180),     # VDD33/BAT
+    "C7": (76.0375, 49.95, 180),  # empty shunt pads for antenna tuning, pad 1 centered on the feed, at the antenna's foot
+    # MCU at the top of the strip, left of its center: 12 tracks pass on its right
+    "U1": (82.9, 43.0, 0),
+    "Y1": (82.8, 49.0, 0),       # XI and XO both straight up from their pins
+    "C2": (79.9, 49.6, 90),      # VINTA
+    "L1": (83.1, 35.5, 270),     # DC-DC loop straight below VSW/VDCID: C3 and L1 centered on the VSW pin
+    "C1": (81.025, 35.7, 90),     # VDCI: beside L1's output, GND toward C3's GND
+    "C3": (83.1, 38.2, 180),     # VDD33/BAT
+    # x >= 80.3 for every body edge below y 39.6: the trackpad cover's skirt runs at x 79.1..79.9 (cad/v2/case.py checks)
     # Trackpad ZIF, opening toward the inner edge (+x)
-    "J3": (85.3, 20.0, 90),
-    "R4": (82.0, 24.8, 0),
-    "R5": (82.0, 26.6, 0),
-    # USB-C: top outer corner, 65 mm from the antenna, edge flush with the ring column (y 53.43)
+    "J3": (84.6, 20.0, 90),
+    "R4": (81.025, 16.75, 90),       # SCL pull-up beside, SDA pull-up below the ZIF, BAT pads facing
+    "R5": (83.42, 15.8375, 0),
+    # USB-C: top outer corner, 75 mm from the antenna, edge flush with the ring column (y 53.43)
     "J1": (-1.5, 48.63, 180),
-    "R2": (4.0, 44.3, 0),       # CC1
-    "R3": (-7.0, 44.3, 180),      # CC2
-    # Power: cell -> protection -> Q1 -> charger in the gap below the ring/middle columns, next to the battery corner
+    "R2": (0.9, 43.6, 0),        # CC1  \ mirrored about J1's center line; VBUS passes between each one's pads
+    "R3": (-3.9, 43.6, 180),     # CC2  /
+    # Power, in current order on two straight rows below the ring/middle columns, next to the battery corner:
+    #   cell -> F1 -> Q1 -> BAT node (C5, U2 pin 3)      VBUS -> C4 -> U2 pin 4      U2 pin 5 -> R1 -> R8 -> GND
     "J4": (14.0, -4.2, 0),       # wire pads (+ left, - right)
-    # Plus lead J4 -> F1 -> Q1; minus lead J4 -> GND
-    "F1": (16.5, -1.5, 0),
-    "Q1": (28.8, -1.3, 180),
-    "U2": (35.0, 1.2, 180),      # ME4075 SOT-23-5
-    "C5": (31.6, -2.4, 270),     # BAT
-    "C4": (31.6, 4.2, 90),       # VBUS
-    "R1": (40.6, 4.2, 270),      # PROG, 5.1k
-    "R8": (38.6, 1.2, 270),      # PROG, 5.1k in series with R1 (10.2k)
+    "F1": (16.5, -1.3, 0),
+    "Q1": (28.2, -1.3, 180),
+    "C5": (31.1, -1.2125, 270),  # BAT
+    "U2": (34.4, 0.6, 0),        # ME4075 SOT-23-5
+    "C4": (37.8, -1.2125, 270),  # VBUS
+    "R1": (38.7125, 1.55, 0),       # PROG, 5.1k
+    "R8": (42.0125, 1.55, 0),       # PROG, 5.1k in series with R1 (10.2k)
     # M2 holes: heads clear every switch body
     "H1": (10.7, -5.6, 0), "H2": (53.5, 56.0, 0), "H3": (86.2, 3.0, 0), "H4": (48.6, -22.45, 0),
 }

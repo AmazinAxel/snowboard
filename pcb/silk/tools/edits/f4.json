@@ -1,0 +1,9 @@
+[
+  {"op":"dark","pts":[[39.7,73.863],[40.001,73.97],[40.1,74.2],[39.7,74.3]],"why":"ridge start: run straight into board edge (top)"},
+  {"op":"white","pts":[[39.8,74.4286],[40.2,74.5716],[40.2,74.75],[39.8,74.75]],"why":"ridge start: run straight into board edge (bottom)"},
+  {"op":"white","pts":[[99.6,74.345],[99.4,74.82],[99.3,74.8],[99.3,74.3],[99.5,74.2]],"why":"step at board-edge corner"},
+  {"op":"dark","pts":[[99.6,74.345],[99.4,74.82],[99.5,74.9],[99.7,74.8],[99.7,74.345]],"why":"step at board-edge corner, straighten margin"},
+  {"op":"white","pts":[[92.4,78.85],[92.4,79.097],[98.595,76.733],[98.632,76.644],[98.5,76.6]],"why":"widen pinched gap between ridge and hole ring"},
+  {"op":"dark","pts":[[91.78,79.259],[91.9,79.213],[92,79.4],[91.8,79.4]],"why":"nib where ridge top meets hole ring"},
+  {"op":"white","pts":[[51.08,77.7],[51.17,77.74],[51.389,77.974],[51.42,78.05],[51.35,78.25],[51.2615,78.22],[51.149,78.12],[51.1,78.1]],"why":"tree top tier: hairline neck, make pointed centre spike"}
+]

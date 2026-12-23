@@ -11,7 +11,7 @@ TPS43-201A-S: 43×40 mm rounded rect, IQS572 controller, 2048×1792, I2C, 1.65�
 | Signal | RDY | NRST | GND | VDDHI | SCL | SDA |
 
 Pre-Dec-2022 modules (2016 datasheet): 1 RDY, 2 SDA, 3 GND, 4 VDDHI, 5 SCL, 6 NRST. Check the received module.
-- NRST: to PB12, driven open-drain (permanent internal pull-up, IQS5xx §10.2.8).
+- NRST: to PA9, driven open-drain (permanent internal pull-up, IQS5xx §10.2.8).
 - Board socket: XUNPU FPC-05FB-6PH20 (`C2856827`), flip-top, dual contact → FFC A/B orientation doesn't matter. 6-pin 0.5 mm FFC: hanxia 50 mm same-side `C7543471`, one type for both halves.
 - Mirroring: the board is flipped on one half, so its ZIF order is mirrored relative to the (never mirrored) module: 1↔6, 2↔5, 3↔4. That half needs a reversed conductor order (one half-twist fold in the FFC, or module rotated 180° with a U-bend). Wrong order swaps GND and VDDHI: buzz out both halves with a meter before connecting a module.
 - I2C pull-ups: 2× 5.1 k on both halves (CH592 internal pull-ups source only 25–90 µA ≈ 37–132 kΩ: too slow for 100 kHz; slow bus keeps MCU awake longer per read).

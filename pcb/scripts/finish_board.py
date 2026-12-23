@@ -1,21 +1,25 @@
 #!/usr/bin/env kpy
 """Routed board -> final board: GND pours on both layers, stitching vias, silkscreen for hand soldering.
 
-    kpy pcb/scripts/finish_board.py [routed.kicad_pcb]   # default pcb/snowboard.routed.kicad_pcb -> pcb/snowboard.kicad_pcb
+    kpy pcb/scripts/finish_board.py [board.kicad_pcb]   # default: pcb/snowboard.kicad_pcb in place, after route_board.py
 
 Rerunnable: drops its own zones, stitching vias (unlocked GND vias) and silk text first.
 """
+import math
 import sys
 from pathlib import Path
 import pcbnew
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import LineString, MultiPoint, Point, Polygon
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).parent))
 from place_keys import BRD, ORIGIN, mm  # noqa: E402
 
-GRID = 1.0          # mm, candidate raster for stitching vias
-PITCH = 5.0         # mm, spacing of stitching vias on open ground
+GRID = (17.5 / 4, 17 / 4)   # mm, stitching raster: 4 x 4 per key, centered on each key, following the column stagger
+MIN_PITCH = 2.0     # mm, stitching vias never closer than this
+REACH = 6.0         # mm, max distance from pour to its nearest via; lambda / 10 at 2.45 GHz on FR4
+SCRAP = 2.0         # mm2, cut-off bits of pour smaller than this get no via: the fill then drops them
+COLUMN_KEYS = ("SW1", "SW4", "SW7", "SW10", "SW13")   # one key per column, sets the raster's x and y phase
 RF_PITCH = 1.6      # mm, along the antenna's ground edge
 VIA, DRILL = 0.6, 0.3
 RF_AREA = (72.6, 51.67, 89.7, 59.1)   # ergogen mm: no copper but AE1, up to the board edges
@@ -25,7 +29,7 @@ SILK = [
     ("+", 14.0, -6.9, "B", 1.5, 0), ("-", 18.2, -6.9, "B", 1.5, 0),
 ]
 # part refs moved off neighbouring pads (ergogen mm)
-REFS = {"F1": (16.5, 0.2)}
+REFS = {"F1": (16.5, 0.4), "SW3": (0, 42.15), "R5": (86.1, 15.6)}
 
 def xy(p):  # KiCad position -> ergogen mm
     return pcbnew.ToMM(p.x) - ORIGIN[0], ORIGIN[1] - pcbnew.ToMM(p.y)
@@ -76,7 +80,7 @@ def prune(b, zones, filler):
         print(f"pruned {lost} vias on isolated scraps")
 
 def main():
-    src = sys.argv[1] if len(sys.argv) > 1 else str(BRD.with_name("snowboard.routed.kicad_pcb"))
+    src = sys.argv[1] if len(sys.argv) > 1 else str(BRD)
     b = pcbnew.LoadBoard(src)
     gnd = b.FindNet("GND")
     for z in list(b.Zones()):
@@ -139,7 +143,8 @@ def main():
     blocked = unary_union(block)
     ok = {l: [g.buffer(-(r + 0.02)) for g in isl[l]] for l in isl}
     F, B = pcbnew.F_Cu, pcbnew.B_Cu
-    vias = []
+    vias = [xy(t.GetPosition()) for t in b.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetname() == "GND"]   # route_board.py's
+    fixed = len(vias)
     def add(x, y):
         v = pcbnew.PCB_VIA(b)
         v.SetPosition(mm(x, y)); v.SetWidth(pcbnew.FromMM(VIA)); v.SetDrill(pcbnew.FromMM(DRILL)); v.SetNet(gnd)
@@ -156,8 +161,21 @@ def main():
             if usable(p) and far(x, y0 - dy, 1.0):
                 add(p.x, p.y); break
         x += RF_PITCH
-    # 2) every F/B island pair overlap gets at least one via, then a PITCH raster
-    for gf in ok[F]:
+    # 2) the same raster around every key, columns continued to the board edges
+    keys = sorted({(round(x, 2), round(y, 2)) for x, y in (xy(f.GetPosition()) for f in b.GetFootprints() if f.GetReference() in COLUMN_KEYS)})
+    bx0, by0, bx1, by1 = board.bounds
+    first, last = keys[0], keys[-1]
+    cols = [(first[0] - 17.5, first[1])] + keys + [(last[0] + 17.5, last[1])]
+    for cx, cy in cols:
+        for i in range(4):
+            x = cx + (i - 1.5) * GRID[0]
+            y = cy + (math.ceil((by0 - cy) / GRID[1] - 0.5) + 0.5) * GRID[1]
+            while y < by1:
+                if far(x, y, MIN_PITCH) and usable(Point(x, y)):
+                    add(x, y)
+                y += GRID[1]
+    # 3) every F/B island pair overlap that still has none gets one via
+    for gf in (g for g, whole in zip(ok[F], isl[F]) if whole.area >= SCRAP):
         for gb in ok[B]:
             c = gf.intersection(gb).difference(blocked)
             if c.is_empty:
@@ -169,15 +187,19 @@ def main():
             p = big.representative_point()
             if not any(gf.buffer(0.1).contains(Point(v)) and gb.buffer(0.1).contains(Point(v)) for v in vias) and far(p.x, p.y, 0.9):
                 add(p.x, p.y)
-    bx0, by0, bx1, by1 = board.bounds
-    y = by0
-    while y < by1:
-        x = bx0
-        while x < bx1:
-            if far(x, y, PITCH) and usable(Point(x, y)):
-                add(x, y)
-            x += GRID
-        y += GRID
+    # 4) no spot of front pour farther than REACH from a via of its own piece: long strips between tracks get one at each end
+    for gf, whole in zip(ok[F], isl[F]):
+        room = gf.difference(blocked).intersection(unary_union(ok[B]))
+        if whole.area < SCRAP or room.is_empty:
+            continue
+        for _ in range(200):
+            near = MultiPoint([v for v in vias if whole.contains(Point(v))] or [(1e3, 1e3)])
+            cand = room.difference(near.buffer(MIN_PITCH))
+            rim = [Point(q) for g in getattr(cand, "geoms", [cand]) if g.area > 0 for q in g.exterior.segmentize(0.5).coords]
+            p = max(rim, key=near.distance, default=None)
+            if p is None or near.distance(p) <= REACH:
+                break
+            add(p.x, p.y)
     for z in zones.values():
         z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
 
@@ -197,7 +219,7 @@ def main():
     filler.Fill(b.Zones())
     prune(b, zones, filler)
     pcbnew.SaveBoard(str(BRD), b)
-    print(f"GND pours: {len(isl[F])}+{len(isl[B])} islands, {len(vias)} stitching vias -> {BRD.name}")
+    print(f"GND pours: {len(isl[F])}+{len(isl[B])} islands, {len(vias) - fixed} stitching vias -> {BRD.name}")
 
 if __name__ == "__main__":
     main()
