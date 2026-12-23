@@ -15,7 +15,7 @@ Goal: build N keyboards faster per unit. Nothing here changes the board or case;
 |---|---|---|---|
 | 0603 R/C (5 values) | 1–4 each | 100 of each value | sub-cent; LCSC price breaks at 100; lose some to the tweezers |
 | U1 CH592X | 1 | 2N + 2 | price $0.97 → $0.69 at 30+ |
-| Y1, J1, J3, U2, U3, Q1, Q2, L1, F1 | 1 | 2N + 2, round up to the next break (50 for J1/J3/U2/U3/Q1) | 50+ breaks cut ~20% |
+| Y1, J1, J3, U2, Q1, L1, F1 | 1 | 2N + 2, round up to the next break (50 for J1/J3/U2/Q1) | 50+ breaks cut ~20% |
 | AAA clips (19-J + 20-J) | 1 + 1 | 2N + 2 each | |
 | PCBs | 1 | JLC 10 pcs (same price tier as 5 for ≤100×100) | one design for both halves |
 | Stencil | – | 1 | reused for every board |
@@ -37,6 +37,6 @@ Combine LCSC + JLC in one shipment (one shipping fee, one customs event).
 - Clip wires: cut all wires to length at once (strip + tin in one pass), heat-shrink pre-cut.
 
 ## Not worth it
-- Removing the PTC / Q1 / protection to cut parts: safety parts for a bare cell, cents each.
+- Removing the PTC / Q1 to cut parts: safety parts for a bare cell, cents each. (The protection IC was removed 2026-12-23, `power.md` § Protection.)
 - Merging C2 2.2 µF into 4.7 µF: VINTA allows max 2.2 µF with DC-DC (`pcb.md`).
 - Smaller PCB: already under the 100×100 price break.

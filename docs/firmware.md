@@ -22,7 +22,7 @@ C on WCH EVT SDK (openwch/ch592). Not Rust (closed BLE lib linking + BLE/RF coex
 | `split` | RF_PHY link: left windows via `LL_ConnectEventRegister`/`timeUs`, right sync/tracking/retry (`radio.md`) |
 | `crypto` | AES-128-CCM on hw AES, counters in DataFlash |
 | `trackpad` | both: IQS5xx I2C (event mode, RDY wake). Right: pointer + gestures → mouse reports over split link. Left: scroll/gestures/volume → HID directly |
-| `power` | sleep/shutdown (soft-off), wake sources, battery monitor cutoff ~2.9 V, charge estimate (%), LSI calibration |
+| `power` | sleep/shutdown (soft-off), wake sources, battery monitor cutoff ~2.9 V (the only over-discharge guard: no protection IC) + watchdog, charge estimate (%), LSI calibration |
 | `update` | signed IAP loader (optional lockdown) |
 
 ## Behavior requirements

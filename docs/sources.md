@@ -33,8 +33,7 @@
 - Cirque: https://www.cirque.com/gen2gen3-asic-details
 
 ## Power
-- CN3058E datasheet: https://www.mikrocontroller.net/attachment/519010/DSE-CN3058E.pdf · LCSC: https://www.lcsc.com/product-detail/C112011.html
-- HY2112: https://pcbparts.dev/mcp/datasheet/C168764 · FS8205A: https://pcbparts.dev/mcp/datasheet/C2830320
+- ME4075 datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2011201207_MICRONE-Nanjing-Micro-One-Elec-ME4075AM5G_C558564.pdf · LCSC: https://www.lcsc.com/product-detail/C558564.html (CN3058E, replaced: https://www.lcsc.com/product-detail/C112011.html)
 - AAA clips: https://pcbparts.dev/mcp/datasheet/C6937104 (−) · https://pcbparts.dev/mcp/datasheet/C6937107 (+)
 - LTOPOW: https://lithium-lifepo4-battery.com/polymer-lifepo4-battery/
 - Benergy 300 mAh: https://www.benergytech.com/3-2V-300mAH-Lifepo4-Battery-Pouch-Cell-pd534931398.html
@@ -44,7 +43,7 @@
 - Crystal C9009: https://www.lcsc.com/product-detail/Crystals_YXC-Crystal-Oscillators-X322532MOB4SI_C9009.html
 - ZIF C2856827: https://www.lcsc.com/product-detail/C2856827.html
 - USB-C 16P: C5345941 picked (candidates C168689, C3020046)
-- Inductor: C54620320 (AHW2012FQ100MTF)
+- Inductor: C207871 (SLW252012P100MST, shielded 1008); was C54620320 (AHW2012FQ100MTF)
 - PCB antenna: TI SWRA117D https://www.ti.com/lit/an/swra117d/swra117d.pdf
 - WCH CH592 mouse reference schematic: openwch/ch592 `Application/8K_PollingRateWirelessMouse/hardware/CH592F-3MODE-MS-T0-1v2.pdf`
 - Switches: https://lowprokb.ca/products/ambients-silent-choc-switches?variant=44873446391972

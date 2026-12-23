@@ -1,45 +1,40 @@
 # BoM
 
-Rule: minimize distinct part types (minimum orders + JLC extended fees cost more than units). Values merged: 5.1 k wherever possible, plus 8.2 k (charge current) and 470 Ω (protection); caps 4.7 µF, 2.2 µF, 100 nF.
+Rule: minimize distinct part types (minimum orders + JLC extended fees cost more than units). Values merged: 5.1 k wherever possible (charge current = 2× 5.1 k in series), caps 4.7 µF, 2.2 µF. No protection IC (`power.md` § Protection).
 
 ## Per half
 | # | Part | LCSC | Left | Right | Notes |
 |---|---|---|---|---|---|
 | 1 | CH592X | C42442063 | 1 | 1 | Extended |
 | 2 | 32 MHz crystal 3225, 12 pF ±10 ppm (YXC X322532MOB4SI) | C9009 | 1 | 1 | Alt 2016: C2682773, NDK C1986260 (10 pF) |
-| 3 | 10 µH wire-wound inductor 0805 (AHW2012FQ100MTF, Isat 410 mA, 530 mΩ) | C54620320 | 1 | 1 | DC-DC; omitting = RX 7.5 mA, ~−40% battery. Was C1046 (15 mA multilayer signal inductor, 1.15 Ω: wrong for DC-DC) |
+| 3 | 10 µH shielded wire-wound inductor 1008 (Sunltech SLW252012P100MST, Isat 1.35 A, 500 mΩ) | C207871 | 1 | 1 | DC-DC; omitting = RX 7.5 mA, ~−40% battery. Shielded: less switching field into the crystal/antenna next to it; ~$0.03. Was C54620320 (0805 unshielded), before that C1046 (15 mA multilayer signal inductor, 1.15 Ω: wrong for DC-DC) |
 | 4 | 4.7 µF 0603 16 V (CL10A475KO8NNNC) | C19666 | 4 | 4 | VDCID, VDD33, charger VIN, charger BAT |
 | 5 | 2.2 µF 0603 16 V (CL10A225KO8NNNC) | C23630 | 1 | 1 | VINTA |
-| 6 | 5.1 k 0603 1% | C23186 | 4 | 4 | 2× CC, 2× I2C pull-ups |
-| 6b | 8.2 k 0603 1% | C25981 | 1 | 1 | RISET, ~150 mA |
-| 7 | CN3058E | C112011 | 1 | 1 | Extended, ~$0.12 |
+| 6 | 5.1 k 0603 1% | C23186 | 6 | 6 | 2× CC, 2× I2C pull-ups, 2× in series = charger R_PROG (R1 + R8, 10.2 k, ~98 mA) |
+| 7 | ME4075AM5G LiFePO4 charger, SOT-23-5 | C558564 | 1 | 1 | Extended, ~$0.07. Replaced CN3058E (C112011, SOP-8 + exposed pad) |
 | 8 | USB-C 16P mid-mount (HCTL HC-TYPE C-16P-MM2.4-5A-01, 2.4 mm sink = centered on the board) | C5345942 | 1 | 1 | same pads + notch as the MM0.54 (C5345941) |
 | 9 | ZIF 6P 0.5 mm dual-contact (FPC-05FB-6PH20) | C2856827 | 1 | 1 | ~$0.08 |
-| 10 | FFC 6P 0.5 mm | – | 1 | 1 | one half needs reversed conductor order (`trackpad.md`) |
+| 10 | FFC 6P 0.5 mm, 50 mm, same-side contacts, stiffened ends (hanxia HX FFC-0.5-6P-50mm) | C7543471 | 1 | 1 | ~$0.05, buy spares. One type for both halves (dual-contact J3); the mirrored half gets its reversed order from the fold (`trackpad.md`). 50 mm = shortest stocked: slack folds into the bay |
 | 11 | TPS43-201A-S | Mouser | 1 | 1 | buy spare (NRFND) |
 | 12 | LiFePO4 10440 (AAA size) 280 mAh, bare | Soshine, AliExpress | 1 | 1 | `power.md`. Not a 1.5 V AAA, not 3.7 V Li-ion |
 | 12a | AAA clips: MY-AAA-19-J (−, spring) + MY-AAA-20-J (+) | C6937104 + C6937107 | 1 + 1 | 1 + 1 | in the case, wired to J4 |
-| 12b | AO3401A P-FET, SOT-23 | C15127 | 1 | 1 | Basic; reverse-polarity protection |
-| 12c | HY2112-AB LiFePO4 protection, SOT-23-6 | C168763 | 1 | 1 | Extended, ~$0.13. Not -EB (3.90 V) |
-| 12d | FS8205A dual N-FET, SOT-23-6 | C2830320 | 1 | 1 | Extended, ~$0.05 |
-| 12e | PTC fuse 0805, 500 mA hold, 6 V (SMD0805B050TF) | C269104 | 1 | 1 | Extended, ~$0.02 |
-| 12f | 470 Ω 0603 1% | C23179 | 2 | 2 | Basic |
-| 12g | 100 nF 0603 50 V X7R | C14663 | 1 | 1 | Basic |
+| 12b | HL2305 P-FET, SOT-23 (53 mΩ max at −2.5 V) | C28646261 | 1 | 1 | Preferred (no fee), ~$0.05; reverse-polarity protection. Same G/S/D pinout as the AO3401A (C15127) it replaced |
+| 12e | PTC fuse 0805, 200 mA hold / 500 mA trip, 30 V (JK-SMD0805-020-30) | C516070 | 1 | 1 | Extended, ~$0.03. Hold below the cell's 1C (0.28 A); 0.5–4.5 Ω. Replaced 500 mA-hold C269104 (held above 1C) |
 | 13 | Choc v1 hotswap socket (PG1350) | – | 18 | 18 | hand-soldered |
 | 14 | Kailh Choc v1 Ambients silent | lowprokb.ca | 18 | 18 | |
 | – | PCB | JLC | 1 | 1 | same design |
-Hand-soldered parts per half: 23 + 18 sockets + 2 battery clips. Distinct board part types: 16. Buy from LCSC (its minimum quantities apply); PCBs from JLC, bare.
+Hand-soldered parts per half: 19 + 18 sockets + 2 battery clips. Distinct board part types: 11. Buy from LCSC (its minimum quantities apply); PCBs from JLC, bare.
 
 PCB antenna AE1 = copper (TI SWRA117D IFA), no BOM line.
 JLC stock checked 2026-12-21 (pcbparts daily snapshot): all lines in stock; all parts above.
 
-Not used (deliberate): diodes, ESD, LEDs, LDO, power switch, reset/boot buttons, 32 kHz crystal, crystal load caps, battery-sense divider.
+Not used (deliberate): diodes, ESD, LEDs, LDO, power switch, reset/boot buttons, 32 kHz crystal, crystal load caps, battery-sense divider, cell protection IC (`power.md` § Protection).
 
 ## Cost (estimates)
 | Item | ~USD |
 |---|---|
-| 5 bare PCBs + shipping | re-quote (no assembly) |
-| Electronics per half (incl. protection + clips) | ~3 |
+| 5 bare PCBs + shipping | 7 (JLC quote 2026-12-23: $2 + $5 shipping) |
+| Electronics per half (incl. clips) | ~2.5 |
 | 2× TPS43 | 10 at Mouser/DigiKey (0 stock 2026-12-22), ~29 AliExpress |
 | 2 cells (10440) | 10 |
 | 36 sockets | 5–8 |

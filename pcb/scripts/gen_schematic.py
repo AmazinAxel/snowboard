@@ -56,9 +56,9 @@ PIN_TYPES = {
         "power_in" if name in ("VIO33/VDD33", "EP") else
         "passive" if name in ("VSW", "VDCID", "VDCIA", "VINTA", "ANT", "X32MI", "X32MO") else
         "bidirectional"),
-    "snowboard:CN3058E": lambda num, name: {
-        "VIN": "power_in", "GND": "power_in", "EP": "power_in", "BAT": "power_out",
-        "~{DONE}": "open_collector", "~{CHRG}": "open_collector"}.get(name, "input"),
+    "snowboard:ME4075AM5G": lambda num, name: {
+        "VCC": "power_in", "GND": "power_in", "BAT": "power_out",
+        "~{CHRG}": "passive"}.get(name, "input"),  # CHRG tied to GND
     "snowboard:X322532MOB4SI": lambda num, name: "passive",
     "snowboard:FPC-05FB-6PH20": lambda num, name: "passive",
     "snowboard:HC-TYPEC-16P-MM0.54-5A-01": lambda num, name: "passive",
@@ -100,10 +100,10 @@ FP_SW = "snowboard:SW_Choc_v1_Hotswap_Reversible"
 BLOCKS = [
     ("MCU (CH592X) + DC-DC, crystal, antenna", 15, 20, 215, 120),
     ("USB-C", 220, 20, 305, 80),
-    ("Charger (CN3058E, 3.6 V CV)", 310, 20, 405, 80),
+    ("Charger (ME4075, 3.6 V CV, 98 mA)", 310, 20, 405, 80),
     ("Battery (LiFePO4)", 220, 85, 270, 120),
     ("Power flags", 275, 85, 335, 120),
-    ("Cell protection (LiFePO4: 3.75 V / 2.1 V / ~2 A) + fuse. CELL_N is not GND.", 15, 190, 215, 245),
+    ("Cell: fuse + reverse-polarity FET. Over/under-voltage = charger CV + firmware cutoff (power.md).", 15, 190, 215, 245),
     ("Trackpad ZIF (both halves)", 340, 85, 405, 150),
     ("Mounting", 340, 153, 405, 185),
     ("Keys: direct pin, GPIO -> switch -> GND (MCU pull-up).", 15, 125, 335, 185),
@@ -112,7 +112,7 @@ BLOCKS = [
 parts = [
     # MCU block
     ("U1", "snowboard:CH592X_C42442063", "CH592X", "snowboard:QFN-32_L4.0-W4.0-P0.40-BL-EP2.8_HandSolder", "C42442063", "LR", 115, 55, mcu_nets),
-    ("L1", "Device:L", "10uH 410mA", "Inductor_SMD:L_0805_2012Metric_Pad1.05x1.20mm_HandSolder", "C54620320", "LR", 30, 105, {"1": "VSW", "2": "VDCI"}),
+    ("L1", "Device:L", "10uH shielded 1.35A", "Inductor_SMD:L_1008_2520Metric", "C207871", "LR", 30, 105, {"1": "VSW", "2": "VDCI"}),
     ("C1", "Device:C", "4.7uF", FP_C, "C19666", "LR", 50, 105, {"1": "VDCI", "2": "GND"}),
     ("C2", "Device:C", "2.2uF", FP_C, "C23630", "LR", 70, 105, {"1": "VINTA", "2": "GND"}),
     ("C3", "Device:C", "4.7uF", FP_C, "C19666", "LR", 90, 105, {"1": "BAT", "2": "GND"}),
@@ -130,26 +130,21 @@ parts = [
     ("R2", "Device:R", "5.1k", FP_R, "C23186", "LR", 280, 50, {"1": "CC1", "2": "GND"}),
     ("R3", "Device:R", "5.1k", FP_R, "C23186", "LR", 295, 50, {"1": "CC2", "2": "GND"}),
     # Charger (power.md)
-    ("U2", "snowboard:CN3058E", "CN3058E", "snowboard:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3_HandSolder", "C112011", "LR", 345, 50,
-        {"1": "GND", "2": "ISET", "3": "GND", "4": "VBUS", "5": "BAT", "6": None, "7": None, "8": "BAT", "9": "GND"}),
-    ("R1", "Device:R", "8.2k", FP_R, "C25981", "LR", 380, 50, {"1": "ISET", "2": "GND"}),
+    # ME4075 (power.md): I = 1000 V / R_PROG; R1 + R8 = 2x 5.1k in series = 10.2k -> ~98 mA. CHRG -> GND (datasheet: unused LED pin)
+    ("U2", "snowboard:ME4075AM5G", "ME4075AM5G", "Package_TO_SOT_SMD:SOT-23-5_HandSoldering", "C558564", "LR", 345, 50,
+        {"1": "GND", "2": "GND", "3": "BAT", "4": "VBUS", "5": "ISET"}),
+    ("R1", "Device:R", "5.1k", FP_R, "C23186", "LR", 370, 50, {"1": "ISET", "2": "ISET2"}),
+    ("R8", "Device:R", "5.1k", FP_R, "C23186", "LR", 382, 50, {"1": "ISET2", "2": "GND"}),
     ("C4", "Device:C", "4.7uF", FP_C, "C19666", "LR", 395, 50, {"1": "VBUS", "2": "GND"}),
     ("C5", "Device:C", "4.7uF", FP_C, "C19666", "LR", 395, 70, {"1": "BAT", "2": "GND"}),  # charger BAT cap (U2 is far from U1/C3)
     # Battery
     # Cell leads soldered straight to the board; holes work from either face
     ("J4", "Connector_Generic:Conn_01x02", "Cell wires +/-", "Connector_Wire:SolderWire-0.25sqmm_1x02_P4.2mm_D0.65mm_OD1.7mm", "", "LR", 246, 102,
-        {"1": "CELL_P", "2": "CELL_N"}),
-    # Protection for a bare cell (power.md): fuse, HY2112 + common-drain FET pair in the cell's minus lead
-    ("F1", "Device:Polyfuse", "500mA hold", "Fuse:Fuse_0805_2012Metric_Pad1.15x1.40mm_HandSolder", "C269104", "LR", 30, 215, {"1": "CELL_P", "2": "VCELL"}),
-    ("U3", "Battery_Management:DW01A", "HY2112-AB", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C168763", "LR", 85, 215,  # same pinout as DW01A
-        {"1": "FET_OD", "2": "PROT_CS", "3": "FET_OC", "4": None, "5": "PROT_VDD", "6": "CELL_N"}),
-    ("Q2", "snowboard:FS8205A", "FS8205A", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C2830320", "LR", 125, 215,
-        {"1": "CELL_N", "2": "FET_D", "3": "GND", "4": "FET_OC", "5": "FET_D", "6": "FET_OD"}),
-    ("R6", "Device:R", "470", FP_R, "C23179", "LR", 155, 215, {"1": "VCELL", "2": "PROT_VDD"}),
-    ("R7", "Device:R", "470", FP_R, "C23179", "LR", 175, 215, {"1": "GND", "2": "PROT_CS"}),
-    ("C6", "Device:C", "100nF", FP_C, "C14663", "LR", 195, 215, {"1": "PROT_VDD", "2": "CELL_N"}),
+        {"1": "CELL_P", "2": "GND"}),
+    # Bare cell (power.md): PTC in the plus lead; no protection IC (removed 2026-12-23: charger CV + firmware cutoff + F1)
+    ("F1", "Device:Polyfuse", "200mA hold", "Fuse:Fuse_0805_2012Metric_Pad1.15x1.40mm_HandSolder", "C516070", "LR", 30, 215, {"1": "CELL_P", "2": "VCELL"}),
     # Reverse-polarity FET: drain = cell, source = BAT, gate = GND. Conducts both ways (charge + discharge), zero quiescent.
-    ("Q1", "Transistor_FET:TP0610T", "AO3401A", "Package_TO_SOT_SMD:SOT-23", "C15127", "LR", 260, 105, {"1": "GND", "2": "BAT", "3": "VCELL"}),
+    ("Q1", "Transistor_FET:TP0610T", "HL2305", "Package_TO_SOT_SMD:SOT-23", "C28646261", "LR", 260, 105, {"1": "GND", "2": "BAT", "3": "VCELL"}),
     # Trackpad (both halves, trackpad.md v1.06 pinout)
     ("J3", "Connector_Generic:Conn_01x08", "TPS43 ZIF", "snowboard:FPC-SMD_6P-P0.50_FPC-05FB-6PH20", "C2856827", "LR", 360, 118,
         {"1": "TP_RDY", "2": "TP_NRST", "3": "GND", "4": "BAT", "5": "TP_SCL", "6": "TP_SDA", "7": None, "8": None}),
@@ -160,8 +155,6 @@ parts = [
     ("#FLG2", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 300, 105, {"1": "VBUS"}),
     ("#FLG3", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 315, 105, {"1": "VDCI"}),
     ("#FLG4", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 330, 105, {"1": "VINTA"}),
-    ("#FLG5", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 45, 230, {"1": "CELL_N"}),
-    ("#FLG6", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 60, 230, {"1": "PROT_VDD"}),
     # M2 case screws
     *[(f"H{i+1}", "Mechanical:MountingHole", "M2", "snowboard:MountingHole_M2", "", "", 345 + i * 14, 165, {}) for i in range(4)],
 ]
@@ -233,10 +226,6 @@ def main():
         rx, ry, vx, vy = (X + 2.54, Y - 1.27, X + 2.54, Y + 1.27) if passive else (X, top, X, bot)
         if lib_id == "snowboard:CH592X_C42442063":
             ry, vy = Y - 24, Y - 26.5
-        elif lib_id == "snowboard:FS8205A":
-            ry, vy = Y - 7.62, Y + 7.62
-        elif ref == "U3":               # net labels occupy the space below
-            ry, vy = top - 5.08, top - 2.54
         fields = [
             prop("Reference", ref, rx, ry, hide=is_power, left=passive),
             prop("Value", value, vx, vy, hide=is_power or ref.startswith("SW"), left=passive),
