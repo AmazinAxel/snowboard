@@ -43,8 +43,7 @@ Z_LIP = Z_COVER - FIT
 # --- bought tenting stand (ezonelb N95 "butterfly", 3 levels 5/25/35 mm), taped inside the trackpad bay ------------------
 HINGE = (31.0, 43.0, 5.0)   # x, y, folded (listing: 43 x 31 x 4, lowest level lifts 5)
 HINGE_IN = FIT              # folded stand sits this far inside the bottom plane
-ROOF = 0.8                  # adhesive face: separate slats, each a straight wall-to-wall bridge, prints without support
-SLAT = 5.0                  # slat width
+ROOF = 0.8                  # adhesive face: two equal decks, straight wall-to-wall bridges, one gap in line with the FFC window
 GRIP = 12.0                 # full-height slot in both end walls: finger notch below, cover tongue above
 # --- SNAPS -----------------------------------------------------------------------------------------------------------
 PLAY = 0.15        # vertical play at every catch
@@ -54,11 +53,13 @@ HOOK_H = 1.35      # catch top above the PCB; stays FIT under a bottomed-out cap
 SPRINGS = [((29.3, -24.2), (67.26, -24.2), 19.0, 24.0, 8.0), ((-10.1, -8.3), (29.3, -8.3), 27.1, 22.0, 8.0),
            ((67.26, -24.2), (83.23, -30.98), 8.6, 15.0, 6.0), ((89.7, 59.1), (24.9, 59.1), 29.7, 20.0, 8.0),
            ((89.7, 59.1), (24.9, 59.1), 53.7, 20.0, 8.0)]
-FIXED = [((-10.1, 53.43), (-10.1, -8.3), 53.43 - y, 0, w) for y, w in ((-3.0, 6.0), (33.0, 8.0), (48.0, 5.0))]   # board tilts in under these
-CATCH = 0.6        # engagement of the lid and cover snaps
-LIPS = [(0.5, 4.5), (19.5, 24.5)]     # y, lid lips on the PCB side of the shared wall; their windows stay >= 2 from the wire slot
-Z_LIPHOOK = (6.6, 7.9)
 J4 = [q["at"] for q in B["parts"]["J4"]["pads"]]
+WIRE_Y = sum(y for _, y in J4) / len(J4)
+PITCH = 11.2       # everything on the shared wall sits on one grid: latch, wires, latch, latch; same distance to both pocket ends
+FIXED = [((-10.1, 53.43), (-10.1, -8.3), 53.43 - WIRE_Y - k * PITCH, 0, 5.0) for k in (-1, 1, 2, 3)]   # board tilts in under these
+CATCH = 0.6        # engagement of the lid and cover snaps
+LIPS = [(WIRE_Y + k * PITCH - 2.5, WIRE_Y + k * PITCH + 2.5) for k in (-1, 1, 2)]     # y, hooks on the lid skirt; the skirt covers their windows
+Z_LIPHOOK = (3.8, 5.1)       # low, so the skirt bends over a long lever
 
 M = "mitre"
 notch = box(C.USB_X - 4.62, 46.72, C.USB_X + 4.62, 53.43)
@@ -99,19 +100,20 @@ Z_ROOF = Z_BOT + HINGE[2] + HINGE_IN
 BX0, BX1 = C.CELL_C[0] - C.CELL[0] / 2 - FIT, C.CELL_C[0] + C.CELL[0] / 2 + FIT
 BY0, BY1 = C.CELL_C[1] - C.CELL[1] / 2 - FIT, C.CELL_C[1] + C.CELL[1] / 2 + FIT
 END, END_R = 1.2, 1.2       # front, rear end wall
+OUT_W = 2.0                 # outer wall: 0.8 skin + 1.2 blind groove for the lid tongue
 SIDE = [y for x, y in BOARD.exterior.coords if x < BOARD.bounds[0] + 0.05]      # the board's outer edge
-TRAY = box(BX0 - WALL, min(SIDE) - FIT - WALL, BX1 + WALL, BY1 + END_R)
+TRAY = box(BX0 - OUT_W, min(SIDE) - FIT - WALL, BX1 + WALL, BY1 + END_R)
 TRAY_IN = box(BX0, BY0, BX1, BY1)
 assert abs(BX1 + WALL - CAVITY.bounds[0]) < 1e-6 and abs(BY0 - END - TRAY.bounds[1]) < 1e-6, "battery bay not flush with the ring"
-LID = box(BX0 + FIT, TRAY.bounds[1], BX1 + WALL, TRAY.bounds[3])     # the outer wall runs up beside it and holds the tongues
-TONGUES = [(5.0, 13.0), (21.0, 29.0)]          # y, into the outer wall between the clips
-SLOT = (min(y for _, y in J4) - 1.15, max(y for _, y in J4) + 1.15)   # y, wires through the shared wall
+SKIRT_X = BX1 + WALL + FIT      # lid skirt, PCB side of the shared wall
+LID = box(TRAY.bounds[0], TRAY.bounds[1], SKIRT_X + WALL, TRAY.bounds[3])     # rests on all four walls, flush outside
+TONGUE = (BY0 + FIT + C.CLIP_L + FIT, BY1 - FIT - C.CLIP_L - FIT)     # y, one tongue, whole length between the clips
+Z_GROOVE = (Z_LID - 2.2, Z_LID - 0.8)
+SLOTS = [(y - 1.15, y + 1.15) for _, y in J4]   # y, one notch per wire in the shared wall
 TX = (HX[0] + HX[1]) / 2
 # cover tongues hang in the end wall slots, flush with the walls: (point on the wall's inner face, outward normal, width)
 COVER_TONGUES = [((TX, y0), (0, -1), GRIP - 2 * FIT), ((TX, y1), (0, 1), GRIP - 2 * FIT)]
-FFC_Y, FFC_W = B["parts"]["J3"]["at"][1], 4.7      # window in the key side wall, half width
-# roof slats (y, lower edge): both ends on a wall, so none across the FFC window
-SLATS = [HY[0], (HY[0] + FFC_Y - FFC_W - SLAT) / 2, FFC_Y - FFC_W - SLAT, FFC_Y + FFC_W, HY[1] - SLAT]
+FFC_Y, FFC_W = PAD_C[1], 4.7      # window in the key side wall, half width; centered on the bay, the FFC (J3) passes off center
 Z_TONGUE = 1.2
 
 
@@ -225,16 +227,14 @@ def frame(springs=True):
     f += prism(box(C.USB_X + 6.65, 53.3, 8.0, 54), Z_BOT, -1.3)
     # battery bay
     f += prism(TRAY, Z_BOT, Z_LID) - prism(CAVITY, Z_BOT - 1, 20)
-    f += prism(box(BX0 - WALL, TRAY.bounds[1], BX0, TRAY.bounds[3]), Z_LID, Z_LID + LID_T)
     f -= prism(TRAY_IN, Z_TRAY, 20)
-    f -= prism(box(BX1 - 0.1, SLOT[0], BX1 + WALL + 0.1, SLOT[1]), T + 0.05 - FIT, 20)     # wires to J4
+    for a, b in SLOTS:
+        f -= prism(box(BX1 - 0.1, a, BX1 + WALL + 0.1, b), T + 0.05 - FIT, 20)     # wires to J4
     cx = C.CELL_C[0]                                                   # polarity marks in the pocket floor: + front (user), - rear
-    f -= prism(box(cx - 5, BY0 + 17.5, cx + 5, BY1 - 17.5), Z_BOT - 1, Z_TRAY + 1)     # floor window under the cell, clear of clips and marks
     for y in (BY0 + 13, BY1 - 13):
         f -= prism(box(cx - 2.5, y - 0.5, cx + 2.5, y + 0.5), Z_TRAY - 0.4, Z_TRAY + 1)
     f -= prism(box(cx - 0.5, BY0 + 10.5, cx + 0.5, BY0 + 15.5), Z_TRAY - 0.4, Z_TRAY + 1)
-    for a, b in TONGUES:
-        f -= prism(box(BX0 - WALL - 1, a - FIT, BX0 + 0.1, b + FIT), Z_LID - 1.1, Z_LID + 0.4)
+    f -= prism(box(BX0 - OUT_W + WALL, TONGUE[0] - FIT, BX0 + 0.1, TONGUE[1] + FIT), *Z_GROOVE)     # blind
     for a, b in LIPS:                                                  # windows the lid lips hook into
         f -= prism(box(BX1 - 0.1, a - FIT, BX1 + WALL + 0.1, b + FIT), Z_LIPHOOK[0] - FIT, Z_LIPHOOK[1] + PLAY)
     # trackpad bay: walls + 45 deg ledge; roof halfway up, tenting stand under it
@@ -246,8 +246,7 @@ def frame(springs=True):
     bay -= prism(box(80, y0, x1, y1), top, Z_SEAT - 0.4 - SEAT_W)
     bay -= loft([rect((80, y0, x1, y1), Z_SEAT - 0.4 - SEAT_W), rect(inner, Z_SEAT - 0.4)])
     bay -= prism(box(HX[0], HY[0], HX[1], HY[1]), Z_BOT - 1, Z_ROOF)
-    for a, b in zip(SLATS, SLATS[1:]):
-        bay -= prism(box(HX[0], a + SLAT, HX[1], b), Z_ROOF - 1, top + 0.01)
+    bay -= prism(box(HX[0], FFC_Y - FFC_W, HX[1], FFC_Y + FFC_W), Z_ROOF - 1, top + 0.01)
     for at, n, w in COVER_TONGUES:
         bay -= prism(edge_box(at, n, GRIP, 0, WALL + 1), Z_BOT - 1, 20)
         bay -= prism(edge_box(at, n, GRIP, -FIT, 0.1), Z_ROOF - 1, top + 0.01)
@@ -262,15 +261,18 @@ def frame(springs=True):
 
 
 def lid():
-    """Slab inside the outer wall, two tongues into the outer wall, two lips that snap into the shared wall, a flap that closes the wire slot."""
+    """Slab on all four walls; tongue into the outer wall; skirt with hooks over the shared wall, covers windows and wire notches."""
     l = prism(LID, Z_LID, Z_LID + LID_T)
-    for a, b in TONGUES:
-        l += prism(box(BX0 - 0.7, a, BX0 + 0.9, b), Z_LID - 0.7, Z_LID)
-    l += prism(box(BX1, SLOT[0] + FIT, BX1 + WALL, SLOT[1] - FIT), T + 1.55 + FIT, Z_LID)
+    a, b = TONGUE
+    top = Z_GROOVE[1] - 0.2
+    l += prism(box(BX0 + FIT, a, BX0 + FIT + WALL, b), top - 0.8, Z_LID) + prism(box(BX0 - OUT_W + WALL + FIT, a, BX0 + FIT + WALL, b), top - 0.8, top)
+    l += prism(box(BX1 - FIT - WALL, a, BX1 - FIT, b), Z_LID - 0.8, Z_LID)       # stop: keeps the hooks in their windows
+    l += prism(box(SKIRT_X, LID.bounds[1], SKIRT_X + WALL, LID.bounds[3]), T + 1.55 + FIT, Z_LID)
+    for a, b in SLOTS:
+        l += prism(box(BX1, a + FIT, SKIRT_X + 0.1, b - FIT), T + 1.55 + FIT, Z_LID)
     for a, b in LIPS:
         at, (z0, z1) = (BX1 + WALL, (a + b) / 2), Z_LIPHOOK
-        l += profile(at, (1, 0), b - a, [(-WALL, Z_LID), (FIT, Z_LID), (FIT, z1), (-CATCH, z1), (-CATCH, z1 - .3), (FIT, z0), (FIT + WALL, z0),
-                                         (FIT + WALL, Z_LID + LID_T), (-WALL, Z_LID + LID_T)])
+        l += profile(at, (1, 0), b - a, [(FIT + 0.1, z1), (-CATCH, z1), (-CATCH, z1 - .3), (FIT, z0), (FIT + 0.1, z0)])
     return l
 
 
@@ -313,7 +315,7 @@ def volume(a, b):
 
 # loaded PCB: outer edge under the fixed hooks at a tilt, slide outward, swing down onto the springs. (dx, degrees)
 PCB_PATH = [(1.3, 5), (0.8, 5), (0.4, 5), (0, 5), (0, 4), (0, 3), (-0.1, 2), (-0.1, 1), (0, 0.5)]
-LID_PATH = [(1.0, 8), (0.5, 8), (0, 8), (0, 6), (0, 4), (0, 2), (0, 1)]      # tongues into the outer wall, then down
+LID_PATH = [(1.4, 4), (1.0, 4), (0.5, 4), (0, 4), (0, 3), (0, 2), (0, 1)]      # tongue into the outer wall, then down
 
 
 def check(case):
@@ -361,10 +363,10 @@ def check(case):
                     bad += 1
                     print(f"FAIL {half} PCB path dx {dx} tilt {tilt}: {k} hits frame, {v:.3f} mm3")
         bent = fuse(case["lid"], [])
-        for a, b in LIPS:       # lid without its two hooks: the wall gives way there
+        for a, b in LIPS:       # lid without its hooks: the skirt gives way there
             bent -= prism(box(BX1 - 1, a - 1, BX1 + WALL + FIT - .01, b + 1), 0, Z_LIPHOOK[1] + .01)
         for dx, tilt in LID_PATH:
-            m = Pos(BX0 + dx, 0, Z_LID) * Rot(0, -tilt, 0) * Pos(-BX0, 0, -Z_LID) * bent
+            m = Pos(LID.bounds[0] + dx, 0, Z_LID) * Rot(0, -tilt, 0) * Pos(-LID.bounds[0], 0, -Z_LID) * bent
             for k, s in (("frame", rigid), ("cell", comp["cell"]), ("wire_0", comp["wire_0"]), ("wire_1", comp["wire_1"])):
                 if (v := volume(s, m)) > 1e-3:
                     bad += 1

@@ -23,10 +23,10 @@ Goal: build N keyboards faster per unit. Nothing here changes the board or case;
 Combine LCSC + JLC in one shipment (one shipping fee, one customs event).
 
 ## Printing
-- Per half, sliced in PrusaSlicer with the settings below: frame 6.1 g, cover 2.1 g, lid 0.8 g PETG = 9 g, ~1 h 20. A 1 kg spool ≈ 100 halves with failures. Filament is not the cost driver; printer time is.
-- Plate several parts per print: e.g. one L + one R frame per bed (148 × 93 each fits a 256 mm bed side by side), lids and covers together on a second plate. Overnight batches.
+- Per half, sliced in PrusaSlicer with the settings below: frame 6.1 g, cover 2.1 g, lid 0.8 g PETG = 9 g, ~1 h 20 (before the closed battery bay; now ~11 g by volume, reslice for the time). A 1 kg spool ≈ 80 halves with failures. Filament is not the cost driver; printer time is.
+- Plate several parts per print: e.g. one L + one R frame per bed (149.4 × 93 each fits a 256 mm bed side by side), lids and covers together on a second plate. Overnight batches.
 - Settings matching the design: 0.4 nozzle, 0.2 mm layers including the first, all line widths 0.4, 2 walls (walls are exactly 0.8 mm), 3 top/bottom layers, Arachne, 0–15% infill (same weight, almost all wall).
-- No supports, brim, raft or prime tower; single color. Frame bottom down, lid and cover top down. Bridges ~25 mm/s, fan 100%. Longest bridge: the 32 mm roof slats of the trackpad bay; test-print that bay first.
+- No supports, brim, raft or prime tower; single color. Frame bottom down, lid and cover top down. Bridges ~25 mm/s, fan 100%. Longest bridge: the two 32 mm roof decks of the trackpad bay; test-print that bay first.
 - Keycaps are resin: print a full set (36) per batch, stems vertical, same orientation for all.
 
 ## Assembly jigs (print once)
