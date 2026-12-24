@@ -13,3 +13,6 @@
 (rule "C6_beside_switch_body_SW15_checked_by_case_py"
   (constraint courtyard_clearance (min -5mm))
   (condition "(A.Reference == 'C6' && B.Reference == 'SW15') || (A.Reference == 'SW15' && B.Reference == 'C6')"))
+(rule "thermistor_R13_beside_switch_body_SW2_checked_by_case_py"
+  (constraint courtyard_clearance (min -5mm))
+  (condition "A.Reference == 'R13' || B.Reference == 'R13'"))

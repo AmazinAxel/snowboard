@@ -38,7 +38,7 @@ SILK = [
       (("3V3", 81.2, 33.0), ("GND", 86.9, 31.4), ("CLK", 81.2, 27.2), ("DIO", 86.9, 28.86))],
 ]
 # part refs moved off neighbouring pads (ergogen mm)
-REFS = {"F1": (16.5, 0.4), "SW3": (0, 42.15), "R5": (86.1, 15.6), "Y1": (87.2, 49.4)}
+REFS = {"F1": (16.5, 0.4), "U3": (18.55, -7.5), "C8": (12.65, -5.0), "R6": (15.45, -6.75), "Q3": (27.75, -7.45), "R13": (-7.2, 16.8), "SW16": (43.0, -4.35), "SW3": (0, 42.15), "R5": (86.1, 15.6), "Y1": (87.2, 49.4)}
 
 def xy(p):  # KiCad position -> ergogen mm
     return pcbnew.ToMM(p.x) - ORIGIN[0], ORIGIN[1] - pcbnew.ToMM(p.y)

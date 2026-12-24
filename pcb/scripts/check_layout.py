@@ -16,7 +16,13 @@ PCB = Path(__file__).resolve().parents[1]
 MAX_XTAL_MM = 6.5      # crystal next to X32MI/O
 MAX_DCDC_MM = 7.6      # L1 + VDCI cap tight to VSW/VDCID
 MIN_BATT_MM = 15.0     # battery wire pads away from antenna; the pouch itself is placed by the case pocket
-CELL = (-23.5, -7.5, -11.7, 41.5)  # battery cell + clips x0, y0, x1, y1 in ergogen coords (docs/pcb.md): no board, no parts
+CELL = (-23.5, -7.9, -11.7, 38.6)  # tabbed battery cell x0, y0, x1, y1 in ergogen coords (docs/pcb.md): no board, no parts
+MAX_NTC_MM = 4.0       # charge thermistor beside the cell
+SAFETY = [("J4", "1", "CELL_P"), ("J4", "2", "CELL_N"), ("F1", "1", "CELL_P"), ("F1", "2", "VCELL"),
+          ("U3", "5", "PROT_VDD"), ("U3", "6", "CELL_N"), ("U3", "1", "FET_OD"), ("U3", "3", "FET_OC"), ("U3", "2", "PROT_CS"),
+          ("Q2", "1", "CELL_N"), ("Q2", "3", "GND"), ("Q2", "6", "FET_OD"), ("Q2", "4", "FET_OC"),
+          ("Q1", "1", "Q1_GATE"), ("Q1", "2", "BAT"), ("Q1", "3", "VCELL"), ("Q3", "1", "VCELL"), ("Q3", "2", "GND"), ("Q3", "3", "Q1_GATE"),
+          ("U2", "1", "TEMP"), ("R13", "1", "TEMP"), ("R13", "2", "GND")]
 EDGE_MM = 1.5          # USB-C mid-mount at board edge
 
 fails = []
@@ -56,6 +62,18 @@ def main():
     if "J4" in fp and "AE1" in fp:
         d = dist(fp["AE1"], fp["J4"])
         check(d >= MIN_BATT_MM, f"battery pads J4 >= {MIN_BATT_MM} mm from antenna AE1 ({d:.1f})")
+
+    # battery safety wiring (docs/power.md section Protection): ref, pad, net. Changing any of these can remove a protection layer
+    for r, pad, net in SAFETY:
+        got = {p.GetNetname().lstrip("/") for p in fp[r].Pads() if p.GetNumber() == pad} if r in fp else set()
+        check(got == {net}, f"battery safety: {r}.{pad} on {net} (is {', '.join(got) or 'missing'})")
+    on_cell_n = {r for r, f in fp.items() for p in f.Pads() if p.GetNetname() == "/CELL_N"}
+    check(on_cell_n == {"J4", "Q2", "U3", "C8"}, f"battery safety: nothing else on CELL_N ({', '.join(sorted(on_cell_n))})")
+    on_cell_p = {r for r, f in fp.items() for p in f.Pads() if p.GetNetname() == "/CELL_P"}
+    check(on_cell_p == {"J4", "F1"}, f"battery safety: nothing taps the cell before the fuse ({', '.join(sorted(on_cell_p))})")
+    if "R13" in fp:
+        d = mm(fp["R13"].GetPosition().x - sheet(CELL[2], 0).x)
+        check(0 < d <= MAX_NTC_MM, f"battery safety: thermistor R13 within {MAX_NTC_MM} mm of the cell ({d:.1f})")
 
     # battery cell sits in the PCB plane: its rectangle must be free of board and parts
     a, b = sheet(CELL[0], CELL[3]), sheet(CELL[2], CELL[1])
