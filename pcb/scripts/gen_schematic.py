@@ -56,9 +56,10 @@ PIN_TYPES = {
         "power_in" if name in ("VIO33/VDD33", "EP") else
         "passive" if name in ("VSW", "VDCID", "VDCIA", "VINTA", "ANT", "X32MI", "X32MO") else
         "bidirectional"),
-    "snowboard:ME4075AM5G": lambda num, name: {
-        "VCC": "power_in", "GND": "power_in", "BAT": "power_out",
-        "~{CHRG}": "passive"}.get(name, "input"),  # CHRG tied to GND
+    "snowboard:CN3058E": lambda num, name: {
+        "VIN": "power_in", "GND": "power_in", "EP": "power_in", "BAT": "power_out",
+        "~{DONE}": "open_collector", "~{CHRG}": "open_collector"}.get(name, "input"),
+    "Battery_Management:DW01A": lambda num, name: "passive",   # supply comes through R6 and the cell, no power-output pin
     "snowboard:X322532MOB4SI": lambda num, name: "passive",
     "snowboard:FPC-05FB-6PH20": lambda num, name: "passive",
     "snowboard:HC-TYPEC-16P-MM0.54-5A-01": lambda num, name: "passive",
@@ -101,13 +102,15 @@ FP_SW = "snowboard:SW_Choc_v1_Hotswap_Reversible"
 BLOCKS = [
     ("MCU (CH592X) + DC-DC, crystal, antenna", 15, 20, 215, 120),
     ("USB-C", 220, 20, 305, 80),
-    ("Charger (ME4075, 3.6 V CV, 98 mA)", 310, 20, 405, 80),
+    ("Charger (CN3058E, 3.6 V CV, 119 mA)", 310, 20, 405, 80),
     ("Battery (LiFePO4)", 220, 85, 270, 120),
     ("Power flags", 275, 85, 335, 120),
-    ("Cell: fuse + reverse-polarity FET. Over/under-voltage = charger CV + firmware cutoff (power.md).", 15, 190, 215, 245),
+    ("Cell protection: fuse + HY2112 + FET pair in the minus lead (power.md)", 15, 190, 215, 245),
+    ("Reversed-cell gate for Q1", 220, 190, 300, 245),
+    ("Charge temperature window", 305, 190, 405, 245),
     ("Trackpad ZIF (both halves)", 340, 85, 405, 150),
     ("Mounting", 340, 153, 405, 185),
-    ("SWD debug holes (WCH-LinkE), no part", 220, 190, 335, 245),
+    ("SWD debug holes (WCH-LinkE), no part", 15, 248, 130, 285),
     ("Keys: direct pin, GPIO -> switch -> GND (MCU pull-up).", 15, 125, 335, 185),
 ]
 
@@ -134,30 +137,46 @@ parts = [
     ("R2", "Device:R", "5.1k", FP_R, "C23186", "LR", 280, 50, {"1": "CC1", "2": "GND"}),
     ("R3", "Device:R", "5.1k", FP_R, "C23186", "LR", 295, 50, {"1": "CC2", "2": "GND"}),
     # Charger (power.md)
-    # ME4075 (power.md): I = 1000 V / R_PROG; R1 + R8 = 2x 5.1k in series = 10.2k -> ~98 mA. CHRG -> GND (datasheet: unused LED pin)
-    ("U2", "snowboard:ME4075AM5G", "ME4075AM5G", "Package_TO_SOT_SMD:SOT-23-5_HandSoldering", "C558564", "LR", 345, 50,
-        {"1": "GND", "2": "GND", "3": "BAT", "4": "VBUS", "5": "ISET"}),
+    # CN3058E: I = 1218 V / RISET; R1 + R8 = 2x 5.1k in series = 10.2k -> ~119 mA. FB on BAT = 3.6 V CV. TEMP = NTC window, never GND (disables it)
+    ("U2", "snowboard:CN3058E", "CN3058E", "snowboard:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3_HandSolder", "C112011", "LR", 345, 50,
+        {"1": "TEMP", "2": "ISET", "3": "GND", "4": "VBUS", "5": "BAT", "6": None, "7": None, "8": "BAT", "9": "GND"}),
     ("R1", "Device:R", "5.1k", FP_R, "C23186", "LR", 370, 50, {"1": "ISET", "2": "ISET2"}),
     ("R8", "Device:R", "5.1k", FP_R, "C23186", "LR", 382, 50, {"1": "ISET2", "2": "GND"}),
-    ("C4", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 42, {"1": "VBUS", "2": "VBUS_RC"}),
-    # damps the ring of cable + ceramic cap at USB plug-in: VCC abs max is 6.5 V (datasheet note 5, power.md)
-    ("R6", "Device:R", "1.5", FP_R, "C22769", "LR", 345, 70, {"1": "VBUS_RC", "2": "GND"}),
+    # Temperature window (power.md): charges at ~5..45 C only. R13 = NTC at the board edge, facing the cell. Open NTC = no charge
+    ("R11", "Device:R", "5.1k", FP_R, "C23186", "LR", 325, 215, {"1": "VBUS", "2": "TEMP"}),
+    ("R12", "Device:R", "100k", FP_R, "C25803", "LR", 350, 215, {"1": "TEMP", "2": "GND"}),
+    ("R13", "Device:Thermistor_NTC", "10k B3950 1%", FP_R, "C279936", "LR", 375, 215, {"1": "TEMP", "2": "GND"}),
+    # C4 + R14 damp the ring of cable + ceramic cap at USB plug-in: VIN abs max is 6.5 V (power.md). Never 0 ohm
+    ("C4", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 50, {"1": "VBUS", "2": "VBUS_RC"}),
+    ("R14", "Device:R", "1.5", FP_R, "C22769", "LR", 370, 70, {"1": "VBUS_RC", "2": "GND"}),
     ("C5", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 70, {"1": "BAT", "2": "GND"}),  # charger BAT cap (U2 is far from U1/C3)
     # Battery
     # Cell leads soldered straight to the board; holes work from either face
-    ("J4", "Connector_Generic:Conn_01x02", "Cell wires +/-", "Connector_Wire:SolderWire-0.25sqmm_1x02_P4.2mm_D0.65mm_OD1.7mm", "", "LR", 246, 102,
-        {"1": "CELL_P", "2": "GND"}),
-    # Bare cell (power.md): PTC in the plus lead; no protection IC (removed 2026-12-23: charger CV + firmware cutoff + F1)
+    ("J4", "Connector_Generic:Conn_01x02", "Cell wires +/-", "Connector_Wire:SolderWire-0.25sqmm_1x02_P4.2mm_D0.65mm_OD1.7mm", "", "LR", 237, 102,
+        {"1": "CELL_P", "2": "CELL_N"}),
+    # Bare cell (power.md): PTC in the plus lead, HY2112 + common-drain FET pair in the minus lead. CELL_N is NOT GND
     ("F1", "Device:Polyfuse", "200mA hold", "Fuse:Fuse_0805_2012Metric_Pad1.15x1.40mm_HandSolder", "C516070", "LR", 30, 215, {"1": "CELL_P", "2": "VCELL"}),
-    # Reverse-polarity FET: drain = cell, source = BAT, gate = GND. Conducts both ways (charge + discharge), zero quiescent.
-    ("Q1", "Transistor_FET:TP0610T", "HL2305", "Package_TO_SOT_SMD:SOT-23", "C28646261", "LR", 260, 105, {"1": "GND", "2": "BAT", "3": "VCELL"}),
+    ("U3", "Battery_Management:DW01A", "HY2112-AB", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C168763", "LR", 85, 215,  # same pinout as DW01A
+        {"1": "FET_OD", "2": "PROT_CS", "3": "FET_OC", "4": None, "5": "PROT_VDD", "6": "CELL_N"}),
+    ("Q2", "snowboard:FS8205A", "FS8205A", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C2830320", "LR", 125, 215,
+        {"1": "CELL_N", "2": "FET_D", "3": "GND", "4": "FET_OC", "5": "FET_D", "6": "FET_OD"}),
+    ("R6", "Device:R", "470", FP_R, "C23179", "LR", 155, 215, {"1": "VCELL", "2": "PROT_VDD"}),
+    ("R7", "Device:R", "470", FP_R, "C23179", "LR", 175, 215, {"1": "GND", "2": "PROT_CS"}),
+    ("C8", "Device:C", "100nF", FP_C, "C14663", "LR", 195, 215, {"1": "PROT_VDD", "2": "CELL_N"}),
+    # Reverse-polarity FET: drain = cell, source = BAT. Gate low (on) only while Q3 sees a positive cell; with a reversed cell R9
+    # holds it at VBUS, so the charger can't switch it on. R10 lifts VCELL after a U3 trip, else Q3 stays off and USB can't revive it.
+    # On battery VBUS is dead: R9 costs nothing.
+    ("Q1", "Transistor_FET:TP0610T", "HL2305", "Package_TO_SOT_SMD:SOT-23", "C28646261", "LR", 257, 105, {"1": "Q1_GATE", "2": "BAT", "3": "VCELL"}),
+    ("Q3", "Transistor_FET:Q_NMOS_GSD", "AO3400A", "Package_TO_SOT_SMD:SOT-23", "C20917", "LR", 235, 215, {"1": "VCELL", "2": "GND", "3": "Q1_GATE"}),
+    ("R9", "Device:R", "100k", FP_R, "C25803", "LR", 262, 215, {"1": "Q1_GATE", "2": "VBUS"}),
+    ("R10", "Device:R", "100k", FP_R, "C25803", "LR", 284, 215, {"1": "VCELL", "2": "BAT"}),
     # Trackpad (both halves, trackpad.md v1.06 pinout)
     ("J3", "Connector_Generic:Conn_01x08", "TPS43 ZIF", "snowboard:FPC-SMD_6P-P0.50_FPC-05FB-6PH20", "C2856827", "LR", 360, 118,
         {"1": "TP_RDY", "2": "TP_NRST", "3": "GND", "4": "BAT", "5": "TP_SCL", "6": "TP_SDA", "7": None, "8": None}),
     ("R4", "Device:R", "5.1k", FP_R, "C23186", "LR", 382, 118, {"1": "BAT", "2": "TP_SCL"}),
     ("R5", "Device:R", "5.1k", FP_R, "C23186", "LR", 397, 118, {"1": "BAT", "2": "TP_SDA"}),
     # WCH-LinkE: bare plated holes, shares PB14/PB15 with the trackpad I2C (mcu.md)
-    ("J2", "Connector_Generic:Conn_01x04", "SWD: 3V3 GND CLK DIO", "snowboard:SWD_Holes_2x02_P2.54", "", "LR", 275, 217,
+    ("J2", "Connector_Generic:Conn_01x04", "SWD: 3V3 GND CLK DIO", "snowboard:SWD_Holes_2x02_P2.54", "", "LR", 70, 267,
         {"1": "BAT", "2": "GND", "3": "TP_SCL", "4": "TP_SDA"}),
     # Power flags
     ("#FLG1", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 285, 105, {"1": "GND"}),
@@ -229,15 +248,22 @@ def main():
         if unassigned:
             sys.exit(f"{ref}: pins without net or NC: {sorted(unassigned)}")
         is_power = ref.startswith("#")
-        passive = lib_id in ("Device:C", "Device:R", "Device:L", "Device:Polyfuse")
+        passive = lib_id in ("Device:C", "Device:R", "Device:L", "Device:Polyfuse", "Device:Thermistor_NTC")
         top = Y - max([py for _, _, _, py, *_ in pins] + [2.54]) - 2.54
         bot = Y - min([py for _, _, _, py, *_ in pins] + [-2.54]) + 2.54
         rx, ry, vx, vy = (X + 2.54, Y - 1.27, X + 2.54, Y + 1.27) if passive else (X, top, X, bot)
         if lib_id == "snowboard:CH592X_C42442063":
             ry, vy = Y - 24, Y - 26.5
+        elif lib_id == "snowboard:FS8205A":
+            ry, vy = Y - 7.62, Y + 7.62
+        elif lib_id.startswith("Transistor_FET:"):
+            rx, ry, vx, vy = X + 6.35, Y - 1.27, X + 6.35, Y + 1.27
+        elif ref == "U3":               # net labels occupy the space below
+            ry, vy = top - 5.08, top - 2.54
+        left = passive or lib_id.startswith("Transistor_FET:")
         fields = [
-            prop("Reference", ref, rx, ry, hide=is_power, left=passive),
-            prop("Value", value, vx, vy, hide=is_power or ref.startswith("SW"), left=passive),
+            prop("Reference", ref, rx, ry, hide=is_power, left=left),
+            prop("Value", value, vx, vy, hide=is_power or ref.startswith("SW"), left=left),
             prop("Footprint", fp, X, Y, hide=True),
             prop("Datasheet", "", X, Y, hide=True),
         ]

@@ -32,7 +32,7 @@ LEDGE_T = 0.4      # at its tip
 Z_BOT = -2.6       # clears ZIF 2.1, sockets 1.95, USB plug body 2.45
 Z_RIM = T          # flush with the PCB top
 Z_TRAY = -1.8      # battery floor 0.8
-Z_LID = C.CELL_Z + C.CELL[2] + FIT   # lid underside, just above the battery clips; lid top stays below the 12.0 caps
+Z_LID = C.CELL_Z + C.CELL[2] + FIT   # lid underside, just above the cell; lid top stays below the 12.0 caps
 LID_T = 0.8
 Z_SEAT = 7.7       # trackpad ledge
 SEAT_W = 1.2       # trackpad ledge width
@@ -55,7 +55,7 @@ SPRINGS = [((29.3, -24.2), (67.26, -24.2), 19.0, 24.0, 8.0), ((-10.1, -8.3), (29
            ((89.7, 59.1), (24.9, 59.1), 53.7, 20.0, 8.0)]
 J4 = [q["at"] for q in B["parts"]["J4"]["pads"]]
 WIRE_Y = sum(y for _, y in J4) / len(J4)
-PITCH = 11.2       # everything on the shared wall sits on one grid: latch, wires, latch, latch; same distance to both pocket ends
+PITCH = 11.2       # everything on the shared wall sits on one grid: latch, wires, latch, latch; clear of the thermistor R13
 FIXED = [((-10.1, 53.43), (-10.1, -8.3), 53.43 - WIRE_Y - k * PITCH, 0, 5.0) for k in (-1, 1, 2, 3)]   # board tilts in under these
 CATCH = 0.6        # engagement of the lid and cover snaps
 LIPS = [(WIRE_Y + k * PITCH - 2.5, WIRE_Y + k * PITCH + 2.5) for k in (-1, 1, 2)]     # y, hooks on the lid skirt; the skirt covers their windows
@@ -96,7 +96,7 @@ COVER_X = 79.1     # key side of the cover, 0.6 from the caps
 HX, HY = (EDGE_X + WALL, x1), (y0, y1)                   # stand recess = whole bay
 Z_ROOF = Z_BOT + HINGE[2] + HINGE_IN
 # battery bay: only as long as the pocket, flush with the frame's front, sharing the PCB ring's outer wall.
-# Clips sit loose in the pocket: end walls take the contact spring's push, the lid keeps them down.
+# Tabbed cell sits loose in the pocket: end walls stop it sliding, the lid keeps it down (add a foam/tape shim if it rattles).
 BX0, BX1 = C.CELL_C[0] - C.CELL[0] / 2 - FIT, C.CELL_C[0] + C.CELL[0] / 2 + FIT
 BY0, BY1 = C.CELL_C[1] - C.CELL[1] / 2 - FIT, C.CELL_C[1] + C.CELL[1] / 2 + FIT
 END, END_R = 1.2, 1.2       # front, rear end wall
@@ -107,7 +107,7 @@ TRAY_IN = box(BX0, BY0, BX1, BY1)
 assert abs(BX1 + WALL - CAVITY.bounds[0]) < 1e-6 and abs(BY0 - END - TRAY.bounds[1]) < 1e-6, "battery bay not flush with the ring"
 SKIRT_X = BX1 + WALL + FIT      # lid skirt, PCB side of the shared wall
 LID = box(TRAY.bounds[0], TRAY.bounds[1], SKIRT_X + WALL, TRAY.bounds[3])     # rests on all four walls, flush outside
-TONGUE = (BY0 + FIT + C.CLIP_L + FIT, BY1 - FIT - C.CLIP_L - FIT)     # y, one tongue, whole length between the clips
+TONGUE = ((BY0 + BY1) / 2 - 13.5, (BY0 + BY1) / 2 + 13.5)     # y, one tongue, centered on the pocket
 Z_GROOVE = (Z_LID - 2.2, Z_LID - 0.8)
 SLOTS = [(y - 1.15, y + 1.15) for _, y in J4]   # y, one notch per wire in the shared wall
 TX = (HX[0] + HX[1]) / 2

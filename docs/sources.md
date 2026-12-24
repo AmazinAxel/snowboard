@@ -33,8 +33,8 @@
 - Cirque: https://www.cirque.com/gen2gen3-asic-details
 
 ## Power
-- ME4075 datasheet: https://www.lcsc.com/datasheet/lcsc_datasheet_2011201207_MICRONE-Nanjing-Micro-One-Elec-ME4075AM5G_C558564.pdf · LCSC: https://www.lcsc.com/product-detail/C558564.html (CN3058E, replaced: https://www.lcsc.com/product-detail/C112011.html)
-- AAA clips: https://pcbparts.dev/mcp/datasheet/C6937104 (−) · https://pcbparts.dev/mcp/datasheet/C6937107 (+)
+- CN3058E datasheet: https://pcbparts.dev/mcp/datasheet/C112011 · HY2112: https://pcbparts.dev/mcp/datasheet/C168763 · FS8205A: https://pcbparts.dev/mcp/datasheet/C2830320 · HL2305: https://pcbparts.dev/mcp/datasheet/C28646261 · AO3400A: https://pcbparts.dev/mcp/datasheet/C20917 · NTC: https://pcbparts.dev/mcp/datasheet/C279936 (ME4075, replaced: C558564)
+- Tabbed 10440 cell: AliExpress listing "10440 LiFePO4 Battery 3.2V 350mAh AAA with Solder Tabs" (no datasheet)
 - LTOPOW: https://lithium-lifepo4-battery.com/polymer-lifepo4-battery/
 - Benergy 300 mAh: https://www.benergytech.com/3-2V-300mAH-Lifepo4-Battery-Pouch-Cell-pd534931398.html
 - EEMB LP472040F: https://www.eemb.com/product-167

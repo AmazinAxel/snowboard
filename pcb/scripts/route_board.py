@@ -6,7 +6,7 @@
 Coordinates = ergogen mm (y up), same as place_parts.PLACE. Moving a part means editing its paths here; DRC catches a miss.
 
 How it stays clean: MCU_KEY_PINS (gen_schematic.py) follows the order in which the tracks reach the keys, so nothing on
-F.Cu crosses. Rules: 45 degree corners only, straight into pad centers, parallel tracks 0.4 mm apart, no via in a pad. B.Cu carries only what must cross the fan: USB pair, VBUS, CELL_P, BAT, VDCIA, the boot key's last leg.
+F.Cu crosses. Rules: 45 degree corners only, straight into pad centers, parallel tracks 0.4 mm apart, no via in a pad. B.Cu carries only what must cross the fan: USB pair, VBUS, CELL_P, CELL_N, BAT, VDCIA, the boot key's last leg.
 """
 import math
 import sys
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from place_keys import BRD, ORIGIN, mm  # noqa: E402
 
 F, B = pcbnew.F_Cu, pcbnew.B_Cu
-SIG, PWR, RF, PITCH = 0.2, 0.5, 1.07, 0.4   # the only track widths. RF: 53 ohm coplanar (0.2 gap, 1.6 mm FR4), as wide as C7's pad
+SIG, PWR, RF, PITCH = 0.2, 0.5, 1.07, 0.4   # default widths; cell leads 0.6, short power hops 0.3-0.4. RF: 53 ohm coplanar (0.2 gap, 1.6 mm FR4), as wide as C7's pad
 D = PITCH * math.sqrt(2)      # x - y (or x + y) step between parallel 45 degree tracks PITCH apart
 
 def lane(k):
@@ -140,28 +140,75 @@ path("BAT", F, PWR, (83.9625, 38.2), (84.7, 37.4625), (84.7, 33.4), (84.2, 32.9)
 # J2 pin 1 is the layer change; its pad ends 0.95 below the USB pair: B.Cu ground passes between
 path("BAT", B, PWR, (81.6, 31.4), (80.2, 30.0), (80.2, 19.75))
 via("BAT", 80.2, 19.75)
-path("BAT", B, PWR, (80.2, 19.75), (77.95, 17.5), (47.45, 17.5), (31.1, 1.15))
-via("BAT", 31.1, 1.15)                                                  # and here between BAT and VBUS
-path("BAT", F, PWR, (31.1, 1.15), (31.1, -0.35))
+path("BAT", B, PWR, (80.2, 19.75), (77.95, 17.5), (47.45, 17.5), (31.1, 1.15), (31.1, 1.0))
+via("BAT", 31.1, 1.0)                                                  # and here between BAT and VBUS
+path("BAT", F, PWR, (31.1, 1.0), (31.1, -0.35))
 path("BAT", F, PWR, (29.1375, -0.35), (33.05, -0.35))
 
-# ---------------------------------------------------------------- cell and charger
-# outer edge -> between SW1 and SW2 -> between SW1 and SW4 (under the pinky key's F.Cu track) -> fuse
-path("CELL_P", B, PWR, (-8.85, 8.9), (8.2, 8.9), (10.3, 6.8), (10.3, 2.1), (13.7, -1.3))
+# ---------------------------------------------------------------- cell, protection and charger
+# plus lead: outer edge -> between SW1 and SW2 -> between SW1 and SW4 (under the pinky key's F.Cu track) -> fuse
+path("CELL_P", B, 0.6, (-8.85, 8.9), (8.2, 8.9), (10.3, 6.8), (10.3, 2.1), (13.7, -1.3))
 via("CELL_P", 13.7, -1.3)
-path("CELL_P", F, PWR, (13.7, -1.3), (15.475, -1.3))
-path("VCELL", F, PWR, (17.525, -1.3), (27.2625, -1.3))
-path("VBUS", F, PWR, (34.4, -0.35), (37.8, -0.35))
-path("VBUS_RC", F, PWR, (37.8, -2.075), (39.3, -2.075))
-path("ISET", F, SIG, (35.75, 1.55), (37.8, 1.55))
-path("ISET2", F, SIG, (39.625, 1.55), (41.1, 1.55))
+path("CELL_P", F, 0.6, (13.7, -1.3), (15.475, -1.3))
+path("VCELL", F, 0.6, (17.525, -1.3), (27.2625, -1.3))
+# minus lead: beside it with a strip of ground between (a short between the two is the one fault U3 can't see), through SW4's
+# pegs, along the front edge to Q2. CELL_N is NOT ground
+path("CELL_N", B, 0.6, (-8.85, 13.1), (-6.3, 10.55), (13.4, 10.55), (14.4, 9.55), (14.4, 7.0), (15.2, 6.2), (15.2, -6.6), (15.7, -7.1), (24.75, -7.1))
+via("CELL_N", 24.75, -7.1); via("CELL_N", 23.75, -7.1); via("CELL_N", 15.2, -6.7)
+path("CELL_N", F, 0.6, (23.75, -7.1), (24.75, -7.1), (24.75, -5.95))
+path("CELL_N", F, 0.3, (15.2, -6.7), (15.2, -5.95))
+path("CELL_N", F, 0.3, (17.2, -5.95), (13.9, -5.95))
+# U3: supply filter, gates straight across to Q2, sense out under the chip
+path("VCELL", F, 0.3, (17.5125, -1.3), (17.5125, -2.4), (16.825, -3.0875), (15.4, -3.0875))
+path("PROT_VDD", F, SIG, (17.2, -5.0), (15.4, -5.0), (14.5375, -4.1375), (13.9, -4.1375))
+path("FET_OC", F, SIG, (19.9, -4.05), (22.05, -4.05))
+path("FET_OD", F, SIG, (19.9, -5.95), (22.05, -5.95))
+path("FET_D", F, 0.4, (22.05, -5.0), (24.75, -5.0))
+path("PROT_CS", F, SIG, (19.9, -5.0), (18.55, -5.0))
+via("PROT_CS", 18.55, -5.0); via("PROT_CS", 19.9, -2.35)
+path("PROT_CS", B, SIG, (18.55, -5.0), (18.55, -3.7), (19.9, -2.35))
+path("PROT_CS", F, SIG, (19.9, -2.35), (20.9875, -2.35))
+path("GND", F, 0.6, (24.75, -4.05), (24.75, -2.35), (22.8125, -2.35))     # Q2's ground pad, sense resistor, two vias
+via("GND", 24.75, -2.35); via("GND", 23.85, -2.35)
+# Q1's gate: Q3, R9; R10 across Q1
+path("VCELL", F, 0.3, (26.9, -1.3), (26.9, -4.05))
+path("Q1_GATE", F, SIG, (29.1375, -2.25), (29.1375, -5.0))
+path("Q1_GATE", F, SIG, (29.1375, -3.3125), (30.9, -3.3125))
+path("VBUS", F, SIG, (30.9, -1.4875), (31.9, -1.4875))
+via("VBUS", 31.9, -1.4875)
+path("VBUS", B, SIG, (31.9, -1.4875), (31.9, -0.35))
+path("VCELL", F, 0.3, (27.2875, 1.2), (27.2875, -1.3))
+path("BAT", F, 0.3, (29.1125, 1.2), (29.1125, -0.35))
+# BAT: C5 -> charger output, sense pin (FB) under the chip
+path("BAT", F, 0.5, (31.1, -0.35), (34.0, -0.35), (34.3, -0.65), (34.3, -2.6), (35.12, -3.42), (36.095, -3.42))
+path("BAT", F, SIG, (36.095, -3.42), (36.095, -1.96), (39.905, -1.96), (39.905, -3.42))
+# VBUS: C4, charger input; temperature divider from the back
+path("VBUS", F, 0.4, (35.2, -0.35), (35.4, -0.15), (35.4, 2.62), (36.095, 2.62))
+path("VBUS", F, 0.4, (35.4, 2.62), (34.7575, 3.2625), (34.5, 3.2625))
+path("VBUS", F, SIG, (30.85, 2.0275), (30.3, 1.4775), (30.3, 0.5))
+via("VBUS", 30.3, 0.5)
+path("VBUS", B, SIG, (30.3, 0.5), (30.3, -0.35))
+path("VBUS_RC", F, 0.4, (34.5, 1.5375), (32.875, 1.5375))                  # C4 -> R14, damps USB plug-in
+path("GND", F, 0.4, (32.9, 3.3125), (32.0125, 3.3125), (31.9, 3.2))
+via("GND", 31.9, 3.2)
+via("GND", 34.2, 0.4)
+path("GND", F, 0.4, (37.365, 2.62), (37.365, 0.3))                      # charger pin 3 into its pad
+path("ISET", F, SIG, (38.635, 2.62), (38.635, 1.1), (40.9, 1.1), (41.6875, 0.3125), (41.6875, -0.9))
+path("ISET2", F, SIG, (43.5125, -0.9), (43.5125, -2.5))
+# NTC at the outer edge -> between SW1 and SW2 -> B.Cu under the pinky key's track -> divider -> charger pin 1
+path("TEMP", F, SIG, (-8.4, 15.8875), (-7.2, 14.6875), (-7.2, 8.2), (-6.8, 7.8), (8.5, 7.8), (8.9, 7.4), (12.2, 7.4), (14.0, 5.6))
+via("TEMP", 14.0, 5.6); via("TEMP", 14.0, 3.6)                           # clear of the bare-metal blades on both faces
+path("TEMP", B, SIG, (14.0, 5.6), (14.0, 3.6))
+path("TEMP", F, SIG, (14.0, 3.6), (14.0875, 3.5125), (26.8, 3.5125), (27.4875, 4.2), (39.4, 4.2), (39.905, 3.695), (39.905, 2.62))
+path("TEMP", F, SIG, (27.4875, 4.2), (27.4875, 3.2))
+path("TEMP", F, SIG, (30.85, 4.2), (30.85, 3.8525))
 
 # ---------------------------------------------------------------- USB-C
 # every track leaves on its pad's center line. VBUS: one U around the CC resistors' inner pads; B.Cu down between the switch holes to the charger
 BAR = 42.2
 path("VBUS", F, PWR, (0.9, 46.05), (0.9, BAR + 0.6), (0.3, BAR), (-3.3, BAR), (-3.9, BAR + 0.6), (-3.9, 46.05))
-via("VBUS", 0.6, BAR + 0.3); via("VBUS", 34.4, -0.35)
-path("VBUS", B, PWR, (0.6, BAR + 0.3), (2.6, BAR - 1.7), (2.6, 32.9), (20.0, 15.5), (20.0, 9.7), (30.05, -0.35), (34.4, -0.35))
+via("VBUS", 0.6, BAR + 0.3); via("VBUS", 35.2, -0.35)
+path("VBUS", B, PWR, (0.6, BAR + 0.3), (2.6, BAR - 1.7), (2.6, 32.9), (20.0, 15.5), (20.0, 9.7), (30.05, -0.35), (35.2, -0.35))
 path("CC1", F, SIG, (-0.25, 46.06), (-0.25, 43.6))
 path("CC2", F, SIG, (-3.25, 46.06), (-3.25, 43.6))
 # full-speed pair: DP pads (B6, A6) join at the DP via, DN pads (A7, B7) join on B.Cu, then one straight run there (DN above / left of DP)

@@ -2,7 +2,7 @@
 
 Frame of reference: LEFT half from above, z = 0 at the PCB's lower face. The right half is the same PCB flipped; mirrored
 back into this frame its parts face hangs DOWN, so half="R" only moves parts/sockets to the other face.
-Sources: Kailh CPG135001D01 / CPG135001S30, HCTL MM2.4 USB-C, XUNPU FPC-05FB, Azoteq TPS43 v1.06, MYOUNG MY-AAA-19-J/20-J, docs/power.md.
+Sources: Kailh CPG135001D01 / CPG135001S30, HCTL MM2.4 USB-C, XUNPU FPC-05FB, Azoteq TPS43 v1.06, tabbed 10440 LiFePO4, docs/power.md.
 """
 import json
 from pathlib import Path
@@ -20,14 +20,15 @@ HOLES = {r: tuple(p["at"]) for r, p in B["parts"].items() if r[0] == "H"}
 
 SOCKET_H = 1.95                 # 1.85 +- 0.1 contacts
 # max height above the parts face (package max + solder)
-HEIGHT = {"U1": 0.95, "U2": 1.45, "U3": 1.45, "Q1": 1.25, "Q2": 1.45, "F1": 1.4, "Y1": 0.9, "L1": 1.4, "J3": 2.1, "C": 1.0, "R": 0.65}
+HEIGHT = {"U1": 0.95, "U2": 1.8, "U3": 1.45, "Q1": 1.25, "Q2": 1.45, "Q3": 1.25, "R13": 0.95, "F1": 1.4, "Y1": 0.9, "L1": 1.4, "J3": 2.1, "C": 1.0, "R": 0.65}
 USB_X, USB_FRONT = B["parts"]["J1"]["at"][0], 53.31    # shell mouth, 2.10 in front of the front tabs
-# LiFePO4 10440 (10.5 x 44.5 max) in two AAA spring clips MY-AAA-19-J (-) / 20-J (+): 28 mm between the clips, each 10 +-0.5 long,
-# 11 +-0.8 wide, 10.46 +-0.5 tall, on 0.14 tape. Overall length 48 from the maker's pad layout + 1 tolerance.
-# The bay runs along the outer edge (pinky side), so the cell lies front to back: CELL = x, y, z.
-CELL = (11.8, 49.0, 11.1)
-CELL_D, CLIP_L = 10.5, 10.5
-CELL_C, CELL_Z = (-17.6, 16.6), -1.8
+# LiFePO4 10440 with factory-welded solder tabs (10.5 x 44.5 max body), no clips: wires solder to the tabs, never to the can.
+# Tabs fold flat over the end caps (~0.3) + solder joint and wire exit (~0.7) per end -> 46.5 overall; width keeps 11.8 for the
+# wire running beside the cell + tape; height 11.1 kept (lid/snap stack unchanged). Measure real cells before printing.
+# The bay runs along the outer edge (pinky side), so the cell lies front to back: CELL = x, y, z. Front end fixed at y -7.9.
+CELL = (11.8, 46.5, 11.1)
+CELL_D, TAB_L = 10.5, 1.0
+CELL_C, CELL_Z = (-17.6, -7.9 + 46.5 / 2), -1.8
 JOINT = 1.5                     # solder + wire above/below the board at J4; trim to this, the pinky caps come down to 1.9
 PAD_W, PAD_H, PAD_T = 40.3, 43.3, 1.0   # TPS43 turned 90 deg, +-0.2
 PAD_C = (102.15, 17.5)
@@ -103,10 +104,10 @@ def parts(half):
         out[f"wire_{i}"] = prism(LineString([(x, y), (-11.6, y)]).buffer(0.75, cap_style="flat"), T + 0.05, T + 1.55)
     cx, cy = CELL_C
     y0, y1 = cy - CELL[1] / 2, cy + CELL[1] / 2
-    clips = [box(cx - CELL[0] / 2, a, cx + CELL[0] / 2, a + CLIP_L) for a in (y0, y1 - CLIP_L)]
-    out["cell"] = Pos(cx, y0 + 1, CELL_Z + 0.4 + CELL_D / 2) * Rot(-90, 0, 0) * cyl(0, 0, CELL_D / 2, 0, CELL[1] - 2)
-    for c in clips:
-        out["cell"] += prism(c, CELL_Z, CELL_Z + CELL[2])
+    # body on the pocket floor; tab + solder joint as a block at each end
+    out["cell"] = Pos(cx, y0 + TAB_L, CELL_Z + CELL_D / 2) * Rot(-90, 0, 0) * cyl(0, 0, CELL_D / 2, 0, CELL[1] - 2 * TAB_L)
+    for a in (y0, y1 - TAB_L):
+        out["cell"] += prism(box(cx - 4.0, a, cx + 4.0, a + TAB_L), CELL_Z, CELL_Z + CELL_D)
     return out
 
 

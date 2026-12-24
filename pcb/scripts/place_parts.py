@@ -37,16 +37,31 @@ PLACE = {
     "R3": (-3.9, 43.6, 180),     # CC2  /
     # Cell wires: outer edge, between the two lower pinky switches, right beside the battery bay (+ toward the user)
     "J4": (-8.85, 8.9, 90),
-    # Power, in current order on two straight rows below the ring/middle columns:
-    #   cell -> F1 -> Q1 -> BAT node (C5, U2 pin 3)      VBUS -> C4 (+ R6) -> U2 pin 4      U2 pin 5 -> R1 -> R8 -> GND
+    # Power, in the gap below the ring/middle columns (docs/pcb.md, power.md):
+    #   plus:  cell -> F1 -> Q1 -> BAT node (C5, U2)       minus: cell -> Q2 -> GND, gates straight across from U3
     "F1": (16.5, -1.3, 0),
     "Q1": (28.2, -1.3, 180),
-    "C5": (31.1, -1.2125, 270),  # BAT
-    "U2": (34.4, 0.6, 0),        # ME4075 SOT-23-5
-    "C4": (37.8, -1.2125, 270),  # VBUS
-    "R6": (40.2125, -2.075, 0),      # 1.5 ohm in series with C4: damps USB plug-in
-    "R1": (38.7125, 1.55, 0),       # PROG, 5.1k
-    "R8": (42.0125, 1.55, 0),       # PROG, 5.1k in series with R1 (10.2k)
+    # protection: supply R6/C8 left of U3, sense R7 above Q2
+    "C8": (13.9, -5.0, 270),
+    "R6": (15.4, -4.0, 270),
+    "U3": (18.55, -5.0, 180),
+    "Q2": (23.4, -5.0, 180),
+    "R7": (21.9, -2.35, 180),
+    # reversed-cell gate around Q1: Q3 below it, R10 across it, R9 up to VBUS
+    "Q3": (27.75, -5.0, 0),
+    "R9": (30.9, -2.4, 90),
+    "R10": (28.2, 1.2, 0),
+    # charger CN3058E: VIN + BAT on its left (input side), ISET + TEMP on its right
+    "C5": (33.1, -1.2125, 270),  # BAT
+    "C4": (34.5, 2.4, 270),      # VBUS, beside VIN
+    "R14": (32.9, 2.4, 90),      # 1.5 ohm in series with C4: damps USB plug-in
+    "U2": (38.0, -0.4, 180),
+    "R1": (42.6, -0.9, 0),       # ISET, 5.1k
+    "R8": (42.6, -2.5, 180),     # ISET, 5.1k in series with R1 (10.2k)
+    # temperature window: divider at the charger, NTC at the outer edge facing the middle of the cell
+    "R12": (28.4, 3.2, 0),
+    "R11": (30.85, 2.94, 90),
+    "R13": (-8.4, 16.8, 90),
     # M2 holes: heads clear every switch body
     "H1": (10.7, -5.6, 0), "H2": (53.5, 56.0, 0), "H3": (86.2, 3.0, 0), "H4": (48.6, -22.45, 0),
 }
