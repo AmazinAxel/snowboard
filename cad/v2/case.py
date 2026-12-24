@@ -11,18 +11,23 @@ One design; right half = mirror. Coordinates as in components.py. Exit 1 on any 
 import math
 import sys
 from pathlib import Path
-from build123d import Axis, Color, Compound, Face, Plane, Pos, Rot, Wire, chamfer, export_step, export_stl, extrude, loft
-from shapely.geometry import Point, Polygon, box
-from shapely.ops import unary_union
+from build123d import Axis, Color, Compound, Face, Plane, Pos, Rectangle, Rot, Wire, export_step, export_stl, extrude, loft
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import polygonize, unary_union
 import components as C
 from components import B, HOLES, OUTLINE, PAD_C, PAD_H, PAD_W, SW, T
 from geom import prism
 
 # --- fit -------------------------------------------------------------------------------------------------------------
 FIT = 0.4          # gap per side between the case and everything that goes into it; check() enforces it
-WALL = 0.8         # 2 lines of a 0.4 nozzle
+LAYER = 0.2
+STEP = 0.39        # smallest upright step in a wall
+LINE = 0.4         # nozzle line; check_print() fails on anything narrower than 2 of them
+WALL = 2 * LINE
 LEDGE = 1.0        # overlap under the PCB edge, 45 deg underside
 NOTCH = 0.5        # around parts that reach into the ledge
+RUN = 3.0          # shortest piece of ledge
+LEDGE_T = 0.4      # at its tip
 # --- heights ---------------------------------------------------------------------------------------------------------
 Z_BOT = -2.6       # clears ZIF 2.1, sockets 1.95, USB plug body 2.45
 Z_RIM = T          # flush with the PCB top
@@ -38,9 +43,9 @@ Z_LIP = Z_COVER - FIT
 # --- bought tenting stand (ezonelb N95 "butterfly", 3 levels 5/25/35 mm), taped inside the trackpad bay ------------------
 HINGE = (31.0, 43.0, 5.0)   # x, y, folded (listing: 43 x 31 x 4, lowest level lifts 5)
 HINGE_IN = FIT              # folded stand sits this far inside the bottom plane
-ROOF = 0.8                  # adhesive face, 4 windows to save plastic; print with support in the recess
-RIM, RIB = 5.0, 4.0         # solid border and cross of the roof
-GRIP = 14.0                 # finger notch in both end walls
+ROOF = 0.8                  # adhesive face: separate slats, each a straight wall-to-wall bridge, prints without support
+SLAT = 5.0                  # slat width
+GRIP = 12.0                 # full-height slot in both end walls: finger notch below, cover tongue above
 # --- SNAPS -----------------------------------------------------------------------------------------------------------
 PLAY = 0.15        # vertical play at every catch
 HOOK = 0.8         # overlap over the PCB with the board centered; FIT less in the worst case
@@ -51,7 +56,7 @@ SPRINGS = [((29.3, -24.2), (67.26, -24.2), 19.0, 24.0, 8.0), ((-10.1, -8.3), (29
            ((89.7, 59.1), (24.9, 59.1), 53.7, 20.0, 8.0)]
 FIXED = [((-10.1, 53.43), (-10.1, -8.3), 53.43 - y, 0, w) for y, w in ((-3.0, 6.0), (33.0, 8.0), (48.0, 5.0))]   # board tilts in under these
 CATCH = 0.6        # engagement of the lid and cover snaps
-LIPS = [(3.5, 7.0), (19.5, 24.5)]     # y, lid lips on the PCB side of the shared wall, clear of the metal clips, wires and J4
+LIPS = [(0.5, 4.5), (19.5, 24.5)]     # y, lid lips on the PCB side of the shared wall; their windows stay >= 2 from the wire slot
 Z_LIPHOOK = (6.6, 7.9)
 J4 = [q["at"] for q in B["parts"]["J4"]["pads"]]
 
@@ -60,18 +65,27 @@ notch = box(C.USB_X - 4.62, 46.72, C.USB_X + 4.62, 53.43)
 BOARD = unary_union([OUTLINE, notch.buffer(0.01, join_style=M)]).simplify(0.05)
 
 
-def reflex(poly):
+def turn(p, v, q):
+    a = math.atan2(q[1] - v[1], q[0] - v[0]) - math.atan2(v[1] - p[1], v[0] - p[0])
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def reflex(poly, least):
+    """Inside corners that turn by at least so many degrees."""
     c = list(poly.exterior.coords)[:-1]
     if not poly.exterior.is_ccw:
         c = c[::-1]
     for i, v in enumerate(c):
         p, q = c[i - 1], c[(i + 1) % len(c)]
-        if (v[0] - p[0]) * (q[1] - v[1]) - (v[1] - p[1]) * (q[0] - v[0]) < -1:
+        if turn(p, v, q) < -math.radians(least):
             yield v
 
 
-# square relief where the router leaves a radius in the board's inside corners
-CAVITY = unary_union([BOARD.buffer(FIT, join_style=M)] + [box(x - .8, y - .8, x + .8, y + .8) for x, y in reflex(BOARD)])
+# router radius in the board's square inside corners: 45 deg cut, sized so the wall stays exactly WALL thick across the corner
+CUT = WALL * (2 - math.sqrt(2)) + 1e-3
+CAVITY = BOARD.buffer(FIT, join_style=M)
+CAVITY = unary_union([CAVITY] + [Polygon([(x - 2 * FIT - CUT, y), (x, y - 2 * FIT - CUT), (x + 2 * FIT + CUT, y), (x, y + 2 * FIT + CUT)])
+                                 for x, y in reflex(BOARD, 60)])
 RING = BOARD.buffer(FIT + WALL, join_style=M)
 EDGE_X = 89.7 + FIT     # nothing of the case above the PCB, so it drops straight in; the trackpad overhangs by 10 mm
 x0, y0 = PAD_C[0] - PAD_W / 2 - FIT, PAD_C[1] - PAD_H / 2 - FIT
@@ -84,7 +98,7 @@ Z_ROOF = Z_BOT + HINGE[2] + HINGE_IN
 # Clips sit loose in the pocket: end walls take the contact spring's push, the lid keeps them down.
 BX0, BX1 = C.CELL_C[0] - C.CELL[0] / 2 - FIT, C.CELL_C[0] + C.CELL[0] / 2 + FIT
 BY0, BY1 = C.CELL_C[1] - C.CELL[1] / 2 - FIT, C.CELL_C[1] + C.CELL[1] / 2 + FIT
-END, END_R = 1.6, 1.2       # front, rear end wall
+END, END_R = 1.2, 1.2       # front, rear end wall
 SIDE = [y for x, y in BOARD.exterior.coords if x < BOARD.bounds[0] + 0.05]      # the board's outer edge
 TRAY = box(BX0 - WALL, min(SIDE) - FIT - WALL, BX1 + WALL, BY1 + END_R)
 TRAY_IN = box(BX0, BY0, BX1, BY1)
@@ -92,9 +106,12 @@ assert abs(BX1 + WALL - CAVITY.bounds[0]) < 1e-6 and abs(BY0 - END - TRAY.bounds
 LID = box(BX0 + FIT, TRAY.bounds[1], BX1 + WALL, TRAY.bounds[3])     # the outer wall runs up beside it and holds the tongues
 TONGUES = [(5.0, 13.0), (21.0, 29.0)]          # y, into the outer wall between the clips
 SLOT = (min(y for _, y in J4) - 1.15, max(y for _, y in J4) + 1.15)   # y, wires through the shared wall
-TX, TY = (HX[0] + 4.3), (y0 + y1) / 2
-# cover tongues hang in windows of the bay walls, flush with them: (point on the wall's inner face, outward normal, width)
-COVER_TONGUES = [((TX, y0), (0, -1), 7.0), ((TX, y1), (0, 1), 7.0), ((x1, TY), (1, 0), 9.0)]
+TX = (HX[0] + HX[1]) / 2
+# cover tongues hang in the end wall slots, flush with the walls: (point on the wall's inner face, outward normal, width)
+COVER_TONGUES = [((TX, y0), (0, -1), GRIP - 2 * FIT), ((TX, y1), (0, 1), GRIP - 2 * FIT)]
+FFC_Y, FFC_W = B["parts"]["J3"]["at"][1], 4.7      # window in the key side wall, half width
+# roof slats (y, lower edge): both ends on a wall, so none across the FFC window
+SLATS = [HY[0], (HY[0] + FFC_Y - FFC_W - SLAT) / 2, FFC_Y - FFC_W - SLAT, FFC_Y + FFC_W, HY[1] - SLAT]
 Z_TONGUE = 1.2
 
 
@@ -105,6 +122,44 @@ def ledge_keepout():
     ant = C.part2("AE1")
     return unary_union([p.buffer(NOTCH, join_style=M) for p in g]
                        + [box(C.USB_X - 6.65, 44, C.USB_X + 6.65, 53.9), box(ant.bounds[0], ant.bounds[1] - 0.5, 90.2, 59.6)])
+
+
+def ledge():
+    """Runs of ledge per board edge, (a, b, start, end, joins the next edge's run around an inside corner).
+    Full width or nothing, at least RUN long, ending square on a wall or in the open: no steps, no crumbs."""
+    c = list(BOARD.exterior.coords)[:-1]
+    c = c if BOARD.exterior.is_ccw else c[::-1]
+    cut = [ledge_keepout()] + [box(x - 1.45, y - 1.45, x + 3, y + 1.45) for x, y in J4]       # J4 long: the board slides in sideways
+    cut = unary_union(cut + [edge_box(*on_wall(a, b, pos), k, 0, 3) for a, b, pos, k, _ in SPRINGS])
+    n = len(c)
+    bend = [math.tan(turn(c[i - 1], c[i], c[(i + 1) % n]) / 2) for i in range(n)]
+    edges = []
+    for i, a in enumerate(c):
+        b, k = c[(i + 1) % n], math.dist(a, c[(i + 1) % n])
+        t = ((b[0] - a[0]) / k, (b[1] - a[1]) / k)
+        lo, hi = -FIT * bend[i], k + FIT * bend[(i + 1) % n]           # wall to wall
+        strip = Polygon([(a[0] + t[0] * p + t[1] * q, a[1] + t[1] * p - t[0] * q) for p, q in ((lo, FIT), (hi, FIT), (hi, -LEDGE), (lo, -LEDGE))])
+        hit = strip.intersection(cut)
+        spans = [[(x - a[0]) * t[0] + (y - a[1]) * t[1] for x, y in g.exterior.coords] for g in getattr(hit, "geoms", [hit]) if g.area > 1e-3]
+        at, kept = lo, []
+        for u, v in sorted((min(w), max(w)) for w in spans) + [(hi, hi)]:
+            if u - at >= RUN:
+                kept.append((at, u))
+            at = max(at, v)
+        edges.append((a, b, lo, hi, kept))
+    out = []
+    for i, (a, b, lo, hi, kept) in enumerate(edges):
+        nxt = edges[(i + 1) % n]
+        for u, v in kept:
+            out.append((a, b, u, v, nxt[:2] if v > hi - 1e-6 and bend[(i + 1) % n] < 0 and nxt[4] and nxt[4][0][0] == nxt[2] else None))
+    return out
+
+
+def bracket(a, b, u, v):
+    """Ledge from u to v along board edge a-b, 45 deg underside, rooted in the wall."""
+    at, n = on_wall(a, b, (u + v) / 2)
+    w = LEDGE + FIT
+    return profile(at, n, v - u, [(-WALL / 2, -LEDGE_T - w - WALL / 2), (w, -LEDGE_T), (w, 0), (-WALL / 2, 0)])
 
 
 def rect(b, z):
@@ -158,16 +213,12 @@ def fuse(s, more):
 
 def frame(springs=True):
     """springs=False: without the moving catches, for the assembly path checks."""
-    # ring: wall + 45 deg ledge, notched
-    f = prism(RING, Z_BOT, Z_RIM) - prism(CAVITY, 0, Z_RIM + 1)
-    f -= prism(BOARD.buffer(-LEDGE, join_style=M), Z_BOT - 1, 1)
-    f = chamfer(f.faces().sort_by(Axis.Z)[0].inner_wires()[0].edges(), LEDGE + FIT - 0.05)
-    f -= prism(ledge_keepout().intersection(CAVITY), Z_BOT - 1, 0.01)
-    for a, b, pos, k, w in SPRINGS:
-        at, n = on_wall(a, b, pos)
-        f -= prism(edge_box(at, n, k, 0, 3), Z_BOT - 1, 0.01)
-    for p in J4:
-        f -= prism(box(p[0] - 1.45, p[1] - 1.45, p[0] + 3, p[1] + 1.45), Z_BOT - 1, 0.01)     # long: the board slides in sideways
+    # ring: wall + ledge
+    f = prism(RING, Z_BOT, Z_RIM) - prism(BOARD.buffer(FIT, join_style=M), Z_BOT - 1, 0.01) - prism(CAVITY, 0, Z_RIM + 1)
+    for a, b, u, v, nxt in ledge():
+        f += bracket(a, b, u, v)
+        if nxt:
+            f += bracket(a, b, v - 1, v + 3) & bracket(*nxt, -3, 3)
     # USB-C: plug body passes the wall; a strap under the shell closes the ring
     f -= prism(box(C.USB_X - 6.65, 53.72, C.USB_X + 6.65, 60), Z_BOT - 1, Z_RIM + 1)
     f += prism(box(-10.5, 50.4, 8.0, 53.35), Z_BOT, -1.3) + prism(box(-10.5, 53.3, C.USB_X - 6.65, 54), Z_BOT, -1.3)
@@ -178,9 +229,10 @@ def frame(springs=True):
     f -= prism(TRAY_IN, Z_TRAY, 20)
     f -= prism(box(BX1 - 0.1, SLOT[0], BX1 + WALL + 0.1, SLOT[1]), T + 0.05 - FIT, 20)     # wires to J4
     cx = C.CELL_C[0]                                                   # polarity marks in the pocket floor: + front (user), - rear
-    for y in (BY0 + 13.5, BY1 - 13.5):
-        f -= prism(box(cx - 2.5, y - 0.5, cx + 2.5, y + 0.5), Z_TRAY - 0.3, Z_TRAY + 1)
-    f -= prism(box(cx - 0.5, BY0 + 11, cx + 0.5, BY0 + 16), Z_TRAY - 0.3, Z_TRAY + 1)
+    f -= prism(box(cx - 5, BY0 + 17.5, cx + 5, BY1 - 17.5), Z_BOT - 1, Z_TRAY + 1)     # floor window under the cell, clear of clips and marks
+    for y in (BY0 + 13, BY1 - 13):
+        f -= prism(box(cx - 2.5, y - 0.5, cx + 2.5, y + 0.5), Z_TRAY - 0.4, Z_TRAY + 1)
+    f -= prism(box(cx - 0.5, BY0 + 10.5, cx + 0.5, BY0 + 15.5), Z_TRAY - 0.4, Z_TRAY + 1)
     for a, b in TONGUES:
         f -= prism(box(BX0 - WALL - 1, a - FIT, BX0 + 0.1, b + FIT), Z_LID - 1.1, Z_LID + 0.4)
     for a, b in LIPS:                                                  # windows the lid lips hook into
@@ -194,18 +246,15 @@ def frame(springs=True):
     bay -= prism(box(80, y0, x1, y1), top, Z_SEAT - 0.4 - SEAT_W)
     bay -= loft([rect((80, y0, x1, y1), Z_SEAT - 0.4 - SEAT_W), rect(inner, Z_SEAT - 0.4)])
     bay -= prism(box(HX[0], HY[0], HX[1], HY[1]), Z_BOT - 1, Z_ROOF)
-    xc = (HX[0] + HX[1]) / 2
-    bay -= prism(box(xc - GRIP / 2, y0 - 5, xc + GRIP / 2, y1 + 5), Z_BOT - 1, Z_ROOF - 1.5)
-    ww, hh = ((HX[1] - HX[0]) - 2 * RIM - RIB) / 2, ((HY[1] - HY[0]) - 2 * RIM - RIB) / 2
-    for x in (HX[0] + RIM, HX[1] - RIM - ww):
-        for y in (HY[0] + RIM, HY[1] - RIM - hh):
-            bay -= prism(box(x, y, x + ww, y + hh), Z_ROOF - 1, top + 0.01)
+    for a, b in zip(SLATS, SLATS[1:]):
+        bay -= prism(box(HX[0], a + SLAT, HX[1], b), Z_ROOF - 1, top + 0.01)
     for at, n, w in COVER_TONGUES:
-        bay -= prism(edge_box(at, n, w + 2 * FIT, -FIT, WALL + 1), Z_TONGUE - FIT, 20)
+        bay -= prism(edge_box(at, n, GRIP, 0, WALL + 1), Z_BOT - 1, 20)
+        bay -= prism(edge_box(at, n, GRIP, -FIT, 0.1), Z_ROOF - 1, top + 0.01)
+        bay -= prism(edge_box(at, n, GRIP, -SEAT_W - 0.1, 0.1), top, 20)           # no trackpad ledge without a wall behind it
     f += bay
     # FFC: right half comes from under the PCB, left half over it
-    y = B["parts"]["J3"]["at"][1]
-    f -= prism(box(88, y - 4.7, 91.3, y + 4.7), Z_BOT + 0.8, Z_SEAT - 3)
+    f -= prism(box(88, FFC_Y - FFC_W, 91.3, FFC_Y + FFC_W), Z_BOT + 0.8, Z_SEAT - 3)
     f = fuse(f, [catch(*c) for c in FIXED])
     if springs:
         f = fuse(f, [catch(*c) for c in SPRINGS] + nubs())
@@ -327,6 +376,7 @@ def check(case):
                     print(f"FAIL {half} cover path +{dz}: {k} hits frame, {v:.3f} mm3")
         print(f"{half}: {len(pairs)} pairs; tightest gaps:", *(f"\n   {d:.2f} {a} - {b}" for d, a, b in sorted(near)[:14]))
     for n, s in case.items():
+        bad += check_print(n, s)
         k = len(s.solids())
         ok = s.is_valid and (k == 1)
         bad += not ok
@@ -336,13 +386,44 @@ def check(case):
     if low < Z_BOT - 1e-6:
         bad += 1
         print(f"FAIL something hangs below the frame: {low:.2f}")
-    keep = ledge_keepout()
-    land = CAVITY.exterior.buffer(0.01).difference(keep.buffer(0.02)).area / CAVITY.exterior.buffer(0.01).area
+    land = sum(v - u for _, _, u, v, _ in ledge()) / OUTLINE.length
     shade = frame_shadow(case["frame"])
     print(f"PCB edge on ledge: {100 * land:.0f}%, underside visible: {100 * (1 - shade / OUTLINE.area):.0f}%")
     print(f"plastic per half: {sum(s.volume for s in case.values()) / 1000:.1f} cm3")
     print(f"\n{bad} FAIL")
     return bad
+
+
+def layers(s):
+    """(z, plan polygon) through the middle of every printed layer."""
+    ring = lambda w: max(polygonize([LineString([[round(v, 4) for v in tuple(p)[:2]] for p in (e.start_point(), e.end_point())])
+                                     for e in w.edges()]), key=lambda g: g.area)
+    b = s.bounding_box()
+    for i in range(round((b.max.Z - b.min.Z) / LAYER)):
+        z = b.min.Z + LAYER * (i + 0.5)
+        r = s & (Pos(0, 0, z) * Rectangle(400, 400))
+        yield z, unary_union([ring(f.outer_wire()).difference(unary_union([ring(w) for w in f.inner_wires()])) for f in (r.faces() if r else [])])
+
+
+def check_print(name, s):
+    """Every layer: nothing narrower than 2 lines, no upright step too small to print cleanly."""
+    bad, steps = {}, {}
+    for z, p in layers(s):
+        thin = p.difference(p.buffer(0.01 - LINE, join_style=M).buffer(LINE - 0.008, join_style=M))
+        for g in getattr(thin, "geoms", [thin]):
+            if g.area > 0.02:
+                bad.setdefault(("narrower than 2 lines", *(round(v, 1) for v in g.bounds)), z)
+        for g in getattr(p, "geoms", [p]):
+            for c in (list(h.simplify(0.005).coords)[:-1] for h in (g.exterior, *g.interiors)):
+                for a, b in zip(c, c[1:] + c[:1]):
+                    if math.dist(a, b) < STEP:
+                        k = tuple(round(v, 1) for v in a + b)
+                        steps[k] = steps.get(k, 0) + 1
+                        if steps[k] == 3:         # sloped faces move on with every layer, upright ones stay
+                            bad.setdefault((f"step of {math.dist(a, b):.2f}", *k), z)
+    for (what, *at), z in bad.items():
+        print(f"FAIL {name} layer z {z:.1f}: {what} at {at}")
+    return len(bad)
 
 
 def frame_shadow(f):

@@ -1,8 +1,9 @@
-// art.orig.svg -> art.svg: exact-circle hole cutouts, smoke refit, hand edits from tools/edits/*.json, then mountains, trees, cabin and flakes (decor.ts)
+// art.orig.svg -> art.svg: exact-circle hole cutouts, smoke refit, hand edits from tools/edits/*.json, then mountains, trees, cabin and flakes (decor.ts), signature (signature.ts)
 // bun tools/fix.ts art.orig.svg tools/keepout.json art.svg [edits dir]
 // edit file: [{ "op": "white" | "dark", "pts": [[x, y], ...], "why": "..." }], mm in art.svg coordinates, applied in order
 import { CL, D, EO, I, P, S, U, area, circle, close, off, open, poly, rect, total } from "./clip";
 import { decorate } from "./decor";
+import { sign } from "./signature";
 import { readdirSync } from "node:fs";
 const [src, keepJson, dst, editDir = import.meta.dir + "/edits"] = Bun.argv.slice(2);
 let svg = await Bun.file(src).text();
@@ -78,13 +79,13 @@ for (const [layer, tmpl, dx] of [["layer4", "layer2", 0.05], ["layer5", "layer3"
     A = U(A, [rect(118.33, 69.38, 119.7, 70.8)]);       // stray spike under the sill
   } else A = D(A, [rect(98.75, 58.8, 99.9, 66.2), rect(98.2, 60.6, 99, 66.2), rect(97.1, 63, 98.3, 65.85)]);  // slivers chopped by right edge
   A = open(close(A, 0.05), 0.05);                       // parallel hairlines only
-  if (layer === "layer4") A = U(D(A, [rect(84.9, 22.8, 91.5, 29.6)]), D([circle(88.29, 26.19, 3.34)], [circle(89.72, 25.45, 2.73)]));   // moon: was a 12-gon
+  if (layer === "layer4") A = U(D(A, [rect(84.9, 22.8, 91.5, 29.6)]), D([circle(86.69, 23.59, 3.34)], [circle(88.12, 22.85, 2.73)]));   // moon: was a 12-gon; moved up and left, clear of the SWD holes
   for (const h of holes) A = roundHole(A, h);
   const cut = holes.map(h => circle(h.x, h.y, h.r + CLR));
   const x0 = layer === "layer4" ? 0 : 105;
   for (const e of edits.filter(e => (e.pts[0][0] >= 105) === (x0 > 0))) A = e.op === "white" ? U(A, [poly(e.pts)]) : D(A, [poly(e.pts)]);
   const { art, metal } = decorate(A, layer === "layer5", cut);
-  A = art;
+  A = layer === "layer5" ? sign(art, cut) : art;
   A = D(A, cut);
   for (const r of I(off(metal, 0.2), A)) if (area(r) > 0.001) console.error(`WARN white too close to metal near ${(r[0].X / S).toFixed(2)},${(r[0].Y / S).toFixed(2)}`);
   A = U(A.filter((r: any) => area(r) > 0.02));          // dust islands and pinholes

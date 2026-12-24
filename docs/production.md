@@ -6,7 +6,7 @@ Goal: build N keyboards faster per unit. Nothing here changes the board or case;
 1. **Stencil + hot plate instead of an iron for the SMD face.** All SMD sits on one face (`pcb.md`), so it reflows on a cheap hot plate in one pass. The slow, risky step today is the 0.4 mm QFN (U1) by drag-soldering; with paste it self-aligns, and the EP gets paste through the stencil so the "fill the hole from below" step becomes a check only. Order a framework-less steel stencil with the PCBs (JLC, top paste only, ~$7, `snowboard-PasteTop.gtp` is already in `pcb/fab/jlc/gerbers.zip`). Tape 2 spare PCBs around the target as a jig, squeegee paste, place parts with tweezers, reflow. Iron only for J1 shell tabs (if they didn't wet), J4 wires, sockets.
    - `_HandSolder` pads are longer than standard; fine for paste, maybe more tombstoning on 0603 → keep paste even, place carefully.
    - Hot plate warps nothing here (no parts on the other face yet). Sockets come after, by iron.
-2. **Or let JLC assemble the SMD face (Economic PCBA).** Every SMD line in `bom.md` is Economic-PCBA eligible (pcbparts, 2026-12-22). `pcb/fab/jlc/bom.csv` + `pos.csv` already come out of `fab.sh`. 9 extended part types (U1, Y1, L1, U2, U3, Q2, F1, J1, J3) at ~$3 each per order + setup ≈ $35 fixed, then ~$1–2 per board in joints. Pays off around 5+ boards versus your hours; for 10 halves ≈ $5/half extra. Exclude sockets (`SW*` have no LCSC field, KiKit already drops them). Verify the CPL rotation of U1/Y1/J1 in JLC's preview before paying. Overrides the "no PCBA" rule in `overview.md` only if you choose it.
+2. **Or let JLC assemble the SMD face (Economic PCBA).** Every SMD line in `bom.md` is Economic-PCBA eligible (pcbparts, 2026-12-22). `pcb/fab/jlc/bom.csv` + `pos.csv` already come out of `fab.sh`. 10 extended part types (R6, U1, Y1, L1, U2, U3, Q2, F1, J1, J3) at ~$3 each per order + setup ≈ $35 fixed, then ~$1–2 per board in joints. Pays off around 5+ boards versus your hours; for 10 halves ≈ $5/half extra. Exclude sockets (`SW*` have no LCSC field, KiKit already drops them). Verify the CPL rotation of U1/Y1/J1 in JLC's preview before paying. Overrides the "no PCBA" rule in `overview.md` only if you choose it.
 3. **Work in stations, not boards.** Do one step on every board before the next: all U1 → meter all → all passives → all J1/J3 → flash all → sockets. Fewer tool and part swaps; a bad batch of U1 shows up before 10 boards are finished.
 4. **Flash and test before sockets and case.** Board powers from USB with no cell. After SMD: `wchisp` flash (blank chip falls to boot ROM, `CLAUDE.md`), check enumeration + BAT ≈ 3.6 V. Short a socket's two pads with tweezers to test each key from either face. Rework is far easier with no sockets or case.
 
@@ -23,10 +23,10 @@ Goal: build N keyboards faster per unit. Nothing here changes the board or case;
 Combine LCSC + JLC in one shipment (one shipping fee, one customs event).
 
 ## Printing
-- Frames are ~7 g PETG each (`mechanical.md`); a 1 kg spool ≈ 90+ halves including lids, covers and failures. Filament is not the cost driver; printer time is.
+- Per half, sliced in PrusaSlicer with the settings below: frame 6.1 g, cover 2.1 g, lid 0.8 g PETG = 9 g, ~1 h 20. A 1 kg spool ≈ 100 halves with failures. Filament is not the cost driver; printer time is.
 - Plate several parts per print: e.g. one L + one R frame per bed (148 × 93 each fits a 256 mm bed side by side), lids and covers together on a second plate. Overnight batches.
-- Settings matching the design: 0.4 nozzle, 2 walls (walls are exactly 0.8 mm, a third wall does nothing), 0.2 mm layers, 15% infill is irrelevant (almost all wall).
-- Stand-recess support: the roof spans 31–32 mm. PETG usually bridges that with bridging fan on; test once without support. If it holds, every frame saves support removal time + plastic.
+- Settings matching the design: 0.4 nozzle, 0.2 mm layers including the first, all line widths 0.4, 2 walls (walls are exactly 0.8 mm), 3 top/bottom layers, Arachne, 0–15% infill (same weight, almost all wall).
+- No supports, brim, raft or prime tower; single color. Frame bottom down, lid and cover top down. Bridges ~25 mm/s, fan 100%. Longest bridge: the 32 mm roof slats of the trackpad bay; test-print that bay first.
 - Keycaps are resin: print a full set (36) per batch, stems vertical, same orientation for all.
 
 ## Assembly jigs (print once)

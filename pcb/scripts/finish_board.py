@@ -15,21 +15,30 @@ from shapely.ops import unary_union
 sys.path.insert(0, str(Path(__file__).parent))
 from place_keys import BRD, ORIGIN, mm  # noqa: E402
 
-GRID = (17.5 / 4, 17 / 4)   # mm, stitching raster: 4 x 4 per key, centered on each key, following the column stagger
-MIN_PITCH = 2.0     # mm, stitching vias never closer than this
-REACH = 6.0         # mm, max distance from pour to its nearest via; lambda / 10 at 2.45 GHz on FR4
+N = 6
+GRID = (17.5 / N, 17 / N)   # mm, stitching raster: 6 x 6 per key (2.9 mm = lambda / 20 at 2.45 GHz on FR4), centered on each key, following the column stagger
+MIN_PITCH = 2.0     # mm, raster vias never closer than this to another ground via
+REACH = 4.0         # mm, max distance from front pour to its nearest via
+EDGE, EDGE_PITCH = 0.9, 2.9    # mm, fence along the board outline: inset, pitch
 SCRAP = 2.0         # mm2, cut-off bits of pour smaller than this get no via: the fill then drops them
 COLUMN_KEYS = ("SW1", "SW4", "SW7", "SW10", "SW13")   # one key per column, sets the raster's x and y phase
-RF_PITCH = 1.6      # mm, along the antenna's ground edge
+RF_PITCH = 1.5      # mm, along the antenna's ground edge
 VIA, DRILL = 0.6, 0.3
-RF_AREA = (72.6, 51.67, 89.7, 59.1)   # ergogen mm: no copper but AE1, up to the board edges
-# text, x, y, layer, size, rotation. Battery polarity only: the rest of the silk is art (pcb/silk/art.svg).
+RF_AREA = (72.6, 53.9, 89.7, 59.1)   # ergogen mm: no copper but AE1, up to the board edges; lower edge = top of the antenna pads (TI SWRA117D, D4)
+# ground vias with a job of their own, before any raster
+FEED_FENCE = [(76.35, 51.3), (77.2, 48.6), (77.17, 47.78),  # both sides of the antenna feed
+              (78.8, 50.3), (78.8, 51.8)]
+USB_FENCE = [(-1.5 + s * dx, y) for s in (-1, 1) for dx, y in ((3.25, 44.8), (4.45, 46.05), (4.45, 44.8), (4.45, 43.6), (4.45, 42.35))]   # mirrored about J1
+# text, x, y, layer, size, rotation. Battery polarity, debug holes, boot key: the rest of the silk is art (pcb/silk/art.svg).
 SILK = [
     ("+", -6.6, 8.9, "F", 1.5, 0), ("-", -6.6, 13.1, "F", 1.5, 0),
     ("+", -6.6, 8.9, "B", 1.5, 0), ("-", -6.6, 13.1, "B", 1.5, 0),
+    ("BOOT", 58.1, -17.2, "F", 1.0, -10), ("BOOT", 58.1, -17.2, "B", 1.0, -10),
+    *[(s, x, y, side, 1.0, 0) for side in "FB" for s, x, y in
+      (("3V3", 81.2, 33.0), ("GND", 86.9, 31.4), ("CLK", 81.2, 27.2), ("DIO", 86.9, 28.86))],
 ]
 # part refs moved off neighbouring pads (ergogen mm)
-REFS = {"F1": (16.5, 0.4), "SW3": (0, 42.15), "R5": (86.1, 15.6)}
+REFS = {"F1": (16.5, 0.4), "SW3": (0, 42.15), "R5": (86.1, 15.6), "Y1": (87.2, 49.4)}
 
 def xy(p):  # KiCad position -> ergogen mm
     return pcbnew.ToMM(p.x) - ORIGIN[0], ORIGIN[1] - pcbnew.ToMM(p.y)
@@ -119,10 +128,13 @@ def main():
         for x, y in board.exterior.coords[:-1]:
             o.Append(mm(x, y))
         b.Add(z); zones[layer] = z
-    for ref in ("Y1", "J1", "J3", "C3"):   # too crowded for two thermal spokes
+    for ref in ("Y1", "J1", "J3", "C3", "AE1"):   # too crowded for two thermal spokes; AE1: the antenna's short to ground
         for p in b.FindFootprintByReference(ref).Pads():
-            if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD:
+            if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD or ref == "AE1":
                 p.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+    for p in b.FindFootprintByReference("U1").Pads():   # exposed pad = the chip's only ground (RF return too): four wide spokes
+        if p.GetNumber() == "33":
+            p.SetLocalThermalSpokeWidthOverride(pcbnew.FromMM(1.0))
     filler = pcbnew.ZONE_FILLER(b)
     # islands must survive the first fill: they are what the vias rescue
     for z in zones.values():
@@ -153,28 +165,62 @@ def main():
         return all((x - a) ** 2 + (y - c) ** 2 >= d * d for a, c in vias)
     def usable(p):
         return not blocked.contains(p) and any(g.contains(p) for g in ok[F]) and any(g.contains(p) for g in ok[B])
-    # 1) antenna ground edge
-    x = x0
-    while x <= x1:
-        for dy in (0.6, 0.9, 1.3):
-            p = Point(x, y0 - dy)
-            if usable(p) and far(x, y0 - dy, 1.0):
-                add(p.x, p.y); break
-        x += RF_PITCH
-    # 2) the same raster around every key, columns continued to the board edges
+    # 1) antenna: feed fence, then its ground edge outward from the feed
+    ax, ay = xy(b.FindFootprintByReference("AE1").GetPosition())
+    for x, y in FEED_FENCE + USB_FENCE:
+        if usable(Point(x, y)):
+            add(x, y)
+        else:
+            print(f"no room for the fence via at {x:.2f}, {y:.2f}")
+    for s in (-1, 1):
+        x = ax + s * 1.25
+        while x0 + 0.2 <= x <= x1 - EDGE:
+            for dy in (0.6, 0.9, 1.3):
+                if usable(Point(x, y0 - dy)) and far(x, y0 - dy, 1.0):
+                    add(x, y0 - dy); break
+            x += s * RF_PITCH
+    # 2) one at every ground pad of the small parts and at every layer change of USB and power (return path)
+    def beside(shape, gap, reach):
+        ring = shape.buffer(gap + r)
+        if any(shape.distance(Point(v)) < reach for v in vias):
+            return
+        spots = [Point(q) for q in ring.exterior.segmentize(0.1).coords]
+        spots = [q for q in spots if usable(q) and far(q.x, q.y, 0.9)]
+        if spots:
+            c = shape.centroid
+            q = min(spots, key=lambda q: (round(q.distance(c), 1), abs((q.x - c.x) * (q.y - c.y))))   # nearest, on an axis of the pad
+            add(q.x, q.y)
+    for f in sorted(b.GetFootprints(), key=lambda f: f.GetReference()):
+        if f.GetReference()[0] in "CFLQRUY":
+            for p in f.Pads():
+                if p.GetNetname() == "GND" and p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and p.GetNumber() != "33":
+                    q = pcbnew.SHAPE_POLY_SET(); p.TransformShapeToPolygon(q, F, 0, pcbnew.FromMM(0.01), pcbnew.ERROR_OUTSIDE)
+                    beside(unary_union(poly(q)), 0.32, 1.0)
+    for t in list(b.GetTracks()):
+        if t.GetClass() == "PCB_VIA" and t.GetNetname() in ("/USB_DP", "/USB_DN", "/VBUS", "/BAT", "/VDCI", "/CELL_P"):
+            beside(Point(xy(t.GetPosition())).buffer(r), 0.45, 1.2)
+    # 3) fence along the outline, even steps per edge
+    inner = board.buffer(-EDGE, join_style=2).simplify(0.01).exterior.coords
+    for a, c in zip(inner, inner[1:]):
+        n = max(1, math.ceil(math.dist(a, c) / EDGE_PITCH))
+        for i in range(n):
+            x, y = a[0] + (c[0] - a[0]) * i / n, a[1] + (c[1] - a[1]) * i / n
+            if usable(Point(x, y)) and far(x, y, 1.4):
+                add(x, y)
+    # 4) raster around every key, columns continued to the board edges
     keys = sorted({(round(x, 2), round(y, 2)) for x, y in (xy(f.GetPosition()) for f in b.GetFootprints() if f.GetReference() in COLUMN_KEYS)})
     bx0, by0, bx1, by1 = board.bounds
     first, last = keys[0], keys[-1]
     cols = [(first[0] - 17.5, first[1])] + keys + [(last[0] + 17.5, last[1])]
     for cx, cy in cols:
-        for i in range(4):
-            x = cx + (i - 1.5) * GRID[0]
+        for i in range(N):
+            x = cx + (i - (N - 1) / 2) * GRID[0]
             y = cy + (math.ceil((by0 - cy) / GRID[1] - 0.5) + 0.5) * GRID[1]
             while y < by1:
                 if far(x, y, MIN_PITCH) and usable(Point(x, y)):
                     add(x, y)
                 y += GRID[1]
-    # 3) every F/B island pair overlap that still has none gets one via
+    # 5) every F/B island pair overlap that still has none gets one via
     for gf in (g for g, whole in zip(ok[F], isl[F]) if whole.area >= SCRAP):
         for gb in ok[B]:
             c = gf.intersection(gb).difference(blocked)
@@ -187,7 +233,7 @@ def main():
             p = big.representative_point()
             if not any(gf.buffer(0.1).contains(Point(v)) and gb.buffer(0.1).contains(Point(v)) for v in vias) and far(p.x, p.y, 0.9):
                 add(p.x, p.y)
-    # 4) no spot of front pour farther than REACH from a via of its own piece: long strips between tracks get one at each end
+    # 6) no spot of front pour farther than REACH from a via of its own piece: long strips between tracks get one at each end
     for gf, whole in zip(ok[F], isl[F]):
         room = gf.difference(blocked).intersection(unary_union(ok[B]))
         if whole.area < SCRAP or room.is_empty:

@@ -6,11 +6,12 @@ Rule: minimize distinct part types (minimum orders + JLC extended fees cost more
 | # | Part | LCSC | Left | Right | Notes |
 |---|---|---|---|---|---|
 | 1 | CH592X | C42442063 | 1 | 1 | Extended |
-| 2 | 32 MHz crystal 3225, 12 pF ±10 ppm, ±20 ppm stability (JLYE Y322532MFBCX) | C49158130 | 1 | 1 | ~$0.06. Same pads + pinout (1/3 crystal, 2/4 GND) as the YXC C9009 it replaced ($0.09). Datasheet: ESR 40 Ω max (17–39 MHz, same as C9009), C0 3 pF max, drive 100 µW max. Alt 2016: C2682773, NDK C1986260 (10 pF) |
+| 2 | 32 MHz crystal 3225, 12 pF, ±10 ppm, ±30 ppm over temperature, ESR 30 Ω max (YJX TAXM32M4RFBCCT2T) | C141794 | 1 | 1 | ~$0.08. WCH asks for ±10 ppm, 12 pF, 30 Ω (PCB notes 2B). Same pads + pinout (1/3 crystal, 2/4 GND) as C49158130 / C9009 (both 40 Ω) |
 | 3 | 10 µH shielded wire-wound inductor 1008 (Sunltech SLW252012P100MST, Isat 1.35 A, 500 mΩ) | C207871 | 1 | 1 | DC-DC; omitting = RX 7.5 mA, ~−40% battery. Shielded: less switching field into the crystal/antenna next to it; ~$0.03. Was C54620320 (0805 unshielded), before that C1046 (15 mA multilayer signal inductor, 1.15 Ω: wrong for DC-DC) |
 | 4 | 4.7 µF 0603 16 V X5R (CCTC TCC0603X5R475K160CT) | C380325 | 4 | 4 | VDCID, VDD33, charger VIN, charger BAT. ~$0.01; replaced Samsung C19666 (same spec, ~2× price) |
-| 5 | 2.2 µF 0603 16 V (CL10A225KO8NNNC) | C23630 | 1 | 1 | VINTA |
+| 5 | 2.2 µF 0603 16 V (CL10A225KO8NNNC) | C23630 | 2 | 2 | VINTA (C2), VDCIA (C6) |
 | 6 | 5.1 k 0603 1% | C23186 | 6 | 6 | 2× CC, 2× I2C pull-ups, 2× in series = charger R_PROG (R1 + R8, 10.2 k, ~98 mA) |
+| 6a | 1.5 Ω 0603 1% (UNI-ROYAL 0603WAF150KT5E) | C22769 | 1 | 1 | R6, in series with C4: USB plug-in damping (`power.md`). Extended, <$0.01 |
 | 7 | ME4075AM5G LiFePO4 charger, SOT-23-5 | C558564 | 1 | 1 | Extended, ~$0.07. Replaced CN3058E (C112011, SOP-8 + exposed pad) |
 | 8 | USB-C 16P mid-mount (HCTL HC-TYPE C-16P-MM2.4-5A-01, 2.4 mm sink = centered on the board) | C5345942 | 1 | 1 | same pads + notch as the MM0.54 (C5345941) |
 | 9 | ZIF 6P 0.5 mm dual-contact (FPC-05FB-6PH20) | C2856827 | 1 | 1 | ~$0.08 |
@@ -23,7 +24,7 @@ Rule: minimize distinct part types (minimum orders + JLC extended fees cost more
 | 13 | Choc v1 hotswap socket (PG1350) | – | 18 | 18 | hand-soldered |
 | 14 | Kailh Choc v1 Ambients silent | lowprokb.ca | 18 | 18 | |
 | – | PCB | JLC | 1 | 1 | same design |
-Hand-soldered parts per half: 19 + 18 sockets + 2 battery clips. Distinct board part types: 11. Buy from LCSC (its minimum quantities apply); PCBs from JLC, bare.
+Hand-soldered parts per half: 21 + 18 sockets + 2 battery clips. Distinct board part types: 12. Buy from LCSC (its minimum quantities apply); PCBs from JLC, bare.
 
 PCB antenna AE1 = copper (TI SWRA117D IFA), no BOM line.
 JLC stock checked 2026-12-21 (pcbparts daily snapshot): all lines in stock; all parts above.
@@ -54,4 +55,4 @@ Ambients instead of Red/Brown: ~+15 and shipping. TPS43 from AliExpress instead:
 Building several: buy quantities, stencil, PCBA option in `production.md`.
 
 ## Cost review (2026-12-23)
-Every line checked against LCSC alternatives (pcbparts snapshot). Applied: crystal C9009 → C49158130, 4.7 µF C19666 → C380325 (same footprints, ~$0.16/keyboard). Kept, cheaper exists but needs board/case change for cents: USB-C (MM0.54 C5345941 −$0.10 but off-center on the flipped half; ~$0.10 sink-1.6 types need new notch + case), ZIF (HCTL C5213748 −$0.08, different footprint), AAA clips (MY-AAA-03 etc., case pocket sized to 19-J/20-J). Already cheapest fit: CH592X, ME4075, HL2305, PTC, inductor, R. LCSC parts ≈ $6 per keyboard incl. spares; shipping + duty dominate → combine with the JLC order. Biggest optional cut: TPS43 per half (~$5) + its J3/FFC/2 pull-ups (leave unpopulated).
+Every line checked against LCSC alternatives (pcbparts snapshot). Applied: crystal C9009 → C141794 (ESR 30 Ω), 4.7 µF C19666 → C380325 (same footprints, ~$0.16/keyboard). Kept, cheaper exists but needs board/case change for cents: USB-C (MM0.54 C5345941 −$0.10 but off-center on the flipped half; ~$0.10 sink-1.6 types need new notch + case), ZIF (HCTL C5213748 −$0.08, different footprint), AAA clips (MY-AAA-03 etc., case pocket sized to 19-J/20-J). Already cheapest fit: CH592X, ME4075, HL2305, PTC, inductor, R. LCSC parts ≈ $6 per keyboard incl. spares; shipping + duty dominate → combine with the JLC order. Biggest optional cut: TPS43 per half (~$5) + its J3/FFC/2 pull-ups (leave unpopulated).

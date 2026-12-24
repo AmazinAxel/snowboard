@@ -1,0 +1,7 @@
+{
+  "enabledMcpjsonServers": [
+    "pcbparts",
+    "freerouting",
+    "build123d"
+  ]
+}

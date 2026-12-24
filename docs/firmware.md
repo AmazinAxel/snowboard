@@ -7,7 +7,7 @@ C on WCH EVT SDK (openwch/ch592). Not Rust (closed BLE lib linking + BLE/RF coex
 - Gotchas (rgoulter): newer GCC needs `_zicsr` in `-march`; MounRiver GCC has `highcode-gen-section-name` option xPack lacks; copy `-D` defines from MounRiver-generated makefiles (wrong defines broke HID example).
 - Link `LIBCH59xBLE.a` (BLE + RF_PHY + TMOS). Not `libCH59xRF_FAST.a` (conflicts, see `radio.md`).
 - Dev shell per repo convention: flake + `nix print-dev-env` (see `conifer/flake.nix` for pattern).
-- Flash: `wchisp` over USB (hold PB22 key while powering). Fresh chip: `wchisp config` disable debug first (verify fails otherwise). Linux udev rules for VID `1a86`/`4348` (v1 README).
+- Flash: `wchisp` over USB (hold PB22 key while powering). Fresh chip: `wchisp verify` fails while debug is on; leave debug on and skip verify. No config writes, never `unprotect` (`mcu.md` § Recovery). SWD: WCH-LinkE on J2. Linux udev rules for VID `1a86`/`4348` (v1 README).
 
 ## Starting examples (openwch/ch592 `EVT/EXAM/BLE/`)
 `HID_Keyboard`, `HID_Mouse`, `HID_Touch`, `RF_PHY_Tx/Rx/Hop`, `CentPeri`, `BackupUpgrade_*`/`OnlyUpdateApp_*`/`*_JumpIAP` (update loaders), `BLE_USB`. TOUCH lib, USB examples also in EVT.
@@ -45,5 +45,6 @@ C on WCH EVT SDK (openwch/ch592). Not Rust (closed BLE lib linking + BLE/RF coex
 
 ## v1 lessons that carry over (WCH parts)
 - Enable GPIO port clocks before vendor `GPIO_Init`-style setup.
+- SWD handover: keep PB14/PB15 as SWD for a short window after reset and while BOOT is held, then set `RB_DEBUG_EN` and start the trackpad I2C (`mcu.md` § Recovery).
 - Boot key decided by position, verified with static_assert in v1 — keep a build-time check that PB22's key stays the boot key.
 - Never jump into boot ROM from running firmware with USB/PLL active (v1 CH32X035 hang); prefer ROM entry via PB22 at power-on.

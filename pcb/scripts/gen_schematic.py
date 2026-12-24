@@ -107,6 +107,7 @@ BLOCKS = [
     ("Cell: fuse + reverse-polarity FET. Over/under-voltage = charger CV + firmware cutoff (power.md).", 15, 190, 215, 245),
     ("Trackpad ZIF (both halves)", 340, 85, 405, 150),
     ("Mounting", 340, 153, 405, 185),
+    ("SWD debug holes (WCH-LinkE), no part", 220, 190, 335, 245),
     ("Keys: direct pin, GPIO -> switch -> GND (MCU pull-up).", 15, 125, 335, 185),
 ]
 
@@ -117,7 +118,9 @@ parts = [
     ("C1", "Device:C", "4.7uF", FP_C, "C380325", "LR", 50, 105, {"1": "VDCI", "2": "GND"}),
     ("C2", "Device:C", "2.2uF", FP_C, "C23630", "LR", 70, 105, {"1": "VINTA", "2": "GND"}),
     ("C3", "Device:C", "4.7uF", FP_C, "C380325", "LR", 90, 105, {"1": "BAT", "2": "GND"}),
-    ("Y1", "Device:Crystal_GND24", "32MHz 12pF", "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL_HandSolder", "C49158130", "LR", 135, 105,
+    # VDCIA needs its own cap at the pin, not through a via (datasheet pin table; WCH CH592 EVT schematic C6 and PCB notes 2B)
+    ("C6", "Device:C", "2.2uF", FP_C, "C23630", "LR", 111, 105, {"1": "VDCI", "2": "GND"}),
+    ("Y1", "Device:Crystal_GND24", "32MHz 12pF", "snowboard:CRYSTAL-SMD_4P-L3.2-W2.5-BL_HandSolder", "C141794", "LR", 135, 105,
         {"1": "XI", "3": "XO", "2": "GND", "4": "GND"}),
     ("AE1", "Device:Antenna_Shield", "2.4GHz IFA (TI SWRA117D)", "snowboard:ANT_IFA_TI_SWRA117D", "", "LR", 185, 100,
         {"1": "ANT", "2": "GND"}),
@@ -136,7 +139,9 @@ parts = [
         {"1": "GND", "2": "GND", "3": "BAT", "4": "VBUS", "5": "ISET"}),
     ("R1", "Device:R", "5.1k", FP_R, "C23186", "LR", 370, 50, {"1": "ISET", "2": "ISET2"}),
     ("R8", "Device:R", "5.1k", FP_R, "C23186", "LR", 382, 50, {"1": "ISET2", "2": "GND"}),
-    ("C4", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 50, {"1": "VBUS", "2": "GND"}),
+    ("C4", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 42, {"1": "VBUS", "2": "VBUS_RC"}),
+    # damps the ring of cable + ceramic cap at USB plug-in: VCC abs max is 6.5 V (datasheet note 5, power.md)
+    ("R6", "Device:R", "1.5", FP_R, "C22769", "LR", 345, 70, {"1": "VBUS_RC", "2": "GND"}),
     ("C5", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 70, {"1": "BAT", "2": "GND"}),  # charger BAT cap (U2 is far from U1/C3)
     # Battery
     # Cell leads soldered straight to the board; holes work from either face
@@ -151,6 +156,9 @@ parts = [
         {"1": "TP_RDY", "2": "TP_NRST", "3": "GND", "4": "BAT", "5": "TP_SCL", "6": "TP_SDA", "7": None, "8": None}),
     ("R4", "Device:R", "5.1k", FP_R, "C23186", "LR", 382, 118, {"1": "BAT", "2": "TP_SCL"}),
     ("R5", "Device:R", "5.1k", FP_R, "C23186", "LR", 397, 118, {"1": "BAT", "2": "TP_SDA"}),
+    # WCH-LinkE: bare plated holes, shares PB14/PB15 with the trackpad I2C (mcu.md)
+    ("J2", "Connector_Generic:Conn_01x04", "SWD: 3V3 GND CLK DIO", "snowboard:SWD_Holes_2x02_P2.54", "", "LR", 275, 217,
+        {"1": "BAT", "2": "GND", "3": "TP_SCL", "4": "TP_SDA"}),
     # Power flags
     ("#FLG1", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 285, 105, {"1": "GND"}),
     ("#FLG2", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 300, 105, {"1": "VBUS"}),
@@ -237,7 +245,7 @@ def main():
             fields.append(prop("LCSC", lcsc, X, Y, hide=True))
         if pop:
             fields.append(prop("Populate", pop, X + 2.54, Y + 7.62, hide=pop in ("LR", "DNP")))
-        no_part = ref.startswith(("AE", "H", "J4")) or pop == "DNP"  # copper antenna, holes, wire pads, empty pads: no BOM line
+        no_part = ref.startswith(("AE", "H", "J2", "J4")) or pop == "DNP"  # copper antenna, holes, debug + wire pads, empty pads: no BOM line
         out.append(symbol(ref, lib_id, X, Y, 0, fields, pins, root, in_bom=not (is_power or no_part), on_board=not is_power))
         for pn, _name, px, py, ang, _node in pins:
             x, y = X + px, Y - py

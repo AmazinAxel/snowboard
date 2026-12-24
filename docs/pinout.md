@@ -25,8 +25,8 @@ One PCB, flipped for the other half → every footprint position is on the same 
 ## Pin-role notes
 - PB22: key that doubles as ROM bootloader key (hold while powering on). Same position both halves.
 - PB23: key; external reset stays disabled.
-- PB14/PB15: hardware I2C (TIO/TCK debug pins) → `CFG_DEBUG_EN=0`.
-- PA10/PA11 (X32KI/O): free because no 32 kHz crystal. Adding a crystal later costs these 2 keys on both halves (crystal pins have no bypass/external-clock mode; datasheet §6.4.2 requires crystal-only on both pins).
+- PB14/PB15: hardware I2C, also SWD (TIO/TCK) on the J2 holes; firmware switches between them (`mcu.md` § Recovery).
+- PA10/PA11 (X32KI/O): free because no 32 kHz crystal. Firmware must select the internal LSI and never enable LSE: that limits these pins to 1.4 V (datasheet table 20-1) and kills SW2 and SW5. Adding a crystal later costs these 2 keys on both halves (crystal pins have no bypass/external-clock mode; datasheet §6.4.2 requires crystal-only on both pins).
 - RDY: any GPIO; all are wake-capable.
 - NRST (PA9): open-drain, never driven high (module has the pull-up). PA8/PA9 = UART1 RX/TX: no debug UART there; if the ROM bootloader idles TX high, NRST just stays high (same rail). Recovers a hung trackpad, which otherwise needs the cell unplugged (no power switch).
 - Key pins: input pull-up, switch to GND, falling/low-level interrupt wake. Eager debounce.

@@ -27,7 +27,7 @@ USB_X, USB_FRONT = B["parts"]["J1"]["at"][0], 53.31    # shell mouth, 2.10 in fr
 # The bay runs along the outer edge (pinky side), so the cell lies front to back: CELL = x, y, z.
 CELL = (11.8, 49.0, 11.1)
 CELL_D, CLIP_L = 10.5, 10.5
-CELL_C, CELL_Z = (-17.6, 17.0), -1.8
+CELL_C, CELL_Z = (-17.6, 16.6), -1.8
 JOINT = 1.5                     # solder + wire above/below the board at J4; trim to this, the pinky caps come down to 1.9
 PAD_W, PAD_H, PAD_T = 40.3, 43.3, 1.0   # TPS43 turned 90 deg, +-0.2
 PAD_C = (102.15, 17.5)
@@ -80,7 +80,7 @@ def parts(half):
     holes = [(p["at"], p["drill"]) for f in B["parts"].values() for p in f["pads"] if p["drill"] > 1.5]
     out["pcb"] -= [cyl(*a, d / 2, -1, T + 1) for a, d in holes]
     for r in B["parts"]:
-        if r in HOLES or r in ("AE1", "J1", "J4", "C7") or r in SW:
+        if r in HOLES or r in ("AE1", "J1", "J2", "J4", "C7") or r in SW:
             continue
         out[r] = prism(part2(r), *face(HEIGHT.get(r, HEIGHT.get(r[0]))))
     sw, so = switch(half), socket2(half)
