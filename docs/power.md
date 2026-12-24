@@ -47,7 +47,7 @@ Microne, LCSC `C558564`, SOT-23-5 (5 leads, no exposed pad: easy by iron), Exten
 - CV 3.6 V ±1% (3.564–3.636 V, fixed internally). Trickle below 2.4 V, C/10 termination, auto-recharge 120 mV below CV, thermal regulation at 130 °C junction. Fully charged cell can sit marginally above CH592's 3.6 V operating max (well under 4.2 V abs max); cell settles to ~3.3 V after charge.
 - I_CH = 1000 V / R_PROG. R_PROG = R1 + R8 = 2× 5.1 k in series = 10.2 k → ~98 mA (±10%) ≈ 0.35C on 280 mAh, ~3–3.5 h. Reuses the 5.1 k part type. (One 5.1 k → ~196 mA = 0.7C: too hard on an unspecified cell.) Dissipation ≈ (5 − 3.2 V) × 98 mA ≈ 0.18 W.
 - No NTC input. CHRG (open-drain LED pin) → GND, as the datasheet says when unused.
-- C4 (VCC): datasheet shows 1 µF and warns ceramic input caps can ring on hot-plug (optional 1.5 Ω in series); v2 uses 4.7 µF without it (value merge, bench item). C5 (BAT) 4.7 µF at the charger: CV loop is stable without it while a cell is connected, keeps ripple down when not; CH592 has its own C3 (charger sits by the cell, MCU by the antenna).
+- C4 (VCC) 4.7 µF in series with R6 1.5 Ω (datasheet note 5). VCC abs max is 6.5 V; cable inductance + a bare ceramic ring to ~6.4–9.4 V at USB plug-in (calculated: 0.5–2 µH, 0.15–0.35 Ω, C derated to 2–3 µF), with R6 ≤ 5.9 V. Never fit 0 Ω. C5 (BAT) 4.7 µF at the charger: CV loop is stable without it while a cell is connected, keeps ripple down when not; CH592 has its own C3 (charger sits by the cell, MCU by the antenna).
 - Sleep when VCC absent: BAT leak 1 µA typ, 2 µA max.
 
 Rejected: TP4054/TP4056 (4.2 V LiPo CV would kill the chip), cell PCM as charger (PCM only cuts off at extremes, no CC/CV), external charger only (user wants USB charging).

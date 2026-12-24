@@ -44,6 +44,8 @@
 - ZIF C2856827: https://www.lcsc.com/product-detail/C2856827.html
 - USB-C 16P: C5345941 picked (candidates C168689, C3020046)
 - Inductor: C207871 (SLW252012P100MST, shielded 1008); was C54620320 (AHW2012FQ100MTF)
+- WCH CH592 EVT schematic + BLE PCB design notes 2B (Chinese): https://github.com/openwch/ch592/tree/main/EVT/PUB
+- Kailh socket CPG135001S30 (KH-PS-1702-35): https://www.kailhswitch.com/Content/upload/pdf/202115927/CPG135001S30-data-sheet.pdf
 - PCB antenna: TI SWRA117D https://www.ti.com/lit/an/swra117d/swra117d.pdf
 - WCH CH592 mouse reference schematic: openwch/ch592 `Application/8K_PollingRateWirelessMouse/hardware/CH592F-3MODE-MS-T0-1v2.pdf`
 - Switches: https://lowprokb.ca/products/ambients-silent-choc-switches?variant=44873446391972

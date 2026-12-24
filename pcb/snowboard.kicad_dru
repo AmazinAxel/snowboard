@@ -10,3 +10,6 @@
 (rule "battery_pads_J4_beside_switch_bodies_SW1_SW2_checked_by_case_py"
   (constraint courtyard_clearance (min -5mm))
   (condition "A.Reference == 'J4' || B.Reference == 'J4'"))
+(rule "C6_beside_switch_body_SW15_checked_by_case_py"
+  (constraint courtyard_clearance (min -5mm))
+  (condition "(A.Reference == 'C6' && B.Reference == 'SW15') || (A.Reference == 'SW15' && B.Reference == 'C6')"))

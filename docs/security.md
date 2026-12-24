@@ -20,10 +20,10 @@ Plain RF_PHY is unencrypted: anyone nearby could read right-half keys or inject 
 - Jamming cannot be prevented (radio physics); it's DoS, not compromise.
 
 ## Device
-- `CFG_ROM_READ` = 0: programmer can't read flash (bond keys, split key).
+- Default is an open, recoverable board: `CFG_ROM_READ` = 1 and SWD on, so anyone holding it can read the flash (bond keys, split key) through J2. Locked-down option: `CFG_ROM_READ` = 0 blocks that and also turns SWD off.
 - Firmware update threat: PB22 boot key lets anyone with physical access flash malicious firmware.
   - Max-security option: `CFG_BOOT_EN` = 0 + own update loader that only accepts signed images (WCH has IAP/JumpIAP examples to base on).
-  - Risk: debug pins are reused → bug in loader can make chip unrecoverable. Test on spare board first. Whether `CFG_BOOT_EN=0` actually blocks PB22 entry is undocumented.
+  - Risk: this gives up the ROM bootloader, and with SWD off too a bug in the loader makes the chip unrecoverable. Test on spare board first. Whether `CFG_BOOT_EN=0` actually blocks PB22 entry is undocumented.
 - Production firmware: no BLE OTA (or signed only), no USB CDC/debug logging; wired mode exposes HID only.
 
 ## Residual risk

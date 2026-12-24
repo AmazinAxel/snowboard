@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from place_keys import BRD, ORIGIN, mm  # noqa: E402
 
 F, B = pcbnew.F_Cu, pcbnew.B_Cu
-SIG, PITCH = 0.2, 0.4
+SIG, PWR, RF, PITCH = 0.2, 0.5, 1.07, 0.4   # the only track widths. RF: 53 ohm coplanar (0.2 gap, 1.6 mm FR4), as wide as C7's pad
 D = PITCH * math.sqrt(2)      # x - y (or x + y) step between parallel 45 degree tracks PITCH apart
 
 def lane(k):
@@ -33,39 +33,34 @@ def key(n, at):
     return ("pad", f"SW{n}", at)
 
 TRACKS = []       # net, layer, width, points
-VIAS = []         # net, x, y
+VIAS = []         # net, x, y, diameter
 
 def path(net, layer, width, *pts):
     TRACKS.append((net, layer, width, list(pts)))
 
-def via(net, x, y):
-    VIAS.append((net, x, y))
+def via(net, x, y, d=0.6):
+    VIAS.append((net, x, y, d))
 
 # ---------------------------------------------------------------- antenna, crystal, supply caps
-FEED = 126.9                                                             # x + y of the 45 degree feed; C7 pad 1 sits on its last leg
-path("ANT", F, 0.3, (81.5, 45.25), (81.5, FEED - 81.5), (80.7, FEED - 80.7))
-path("ANT", F, 0.6, (80.7, FEED - 80.7), (76.9, FEED - 76.9), (76.9, 52.1))
-path("XI", F, SIG, (82.3, 45.25), (82.3, 48.15))
-path("XO", F, SIG, (82.7, 45.25), (82.7, 49.4), (83.15, 49.85), (84.05, 49.85))
-path("VINTA", F, SIG, (81.9, 45.25), (81.9, 45.95), (79.9, 47.95), (79.9, 48.7375))
+FEED, AX = 127.5, 77.55                                                  # x + y of the feed's 45 degree run; x of the antenna's feed leg
+path("ANT", F, SIG, (81.5, 45.25), (81.5, FEED - 81.5), (80.9, FEED - 80.9))
+path("ANT", F, RF, (80.9, FEED - 80.9), (AX, FEED - AX), (AX, 53.15))       # through C7's pad 1 into the antenna's foot
+path("XI", F, SIG, (82.3, 45.25), (82.3, 48.55))
+path("XO", F, SIG, (82.7, 45.25), (82.7, 47.1), (83.5, 47.9), (83.5, 49.75), (84.0, 50.25), (84.75, 50.25))
+path("VINTA", F, SIG, (81.9, 45.25), (81.9, 47.05), (80.6, 48.35), (80.6, 48.9875))
 # DC-DC: C3 (input) hugs pins 5/6 with VSW passing between its pads, L1 below, C1 at L1's output, back up to pin 4
-path("VSW", F, SIG, (83.1, 40.75), (83.1, 37.6))
-path("VSW", F, 0.5, (83.1, 37.4), (83.1, 36.575))
-path("VDCI", F, 0.5, (83.1, 34.6), (81.025, 34.6))
-path("VDCI", F, 0.3, (81.025, 34.8375), (80.2, 35.6625), (80.2, 38.35), (80.8, 38.95))
+path("VSW", F, SIG, (83.1, 40.75), (83.1, 36.575))
+path("VDCI", F, PWR, (83.1, 34.8375), (81.025, 34.8375), (80.1, 35.7625), (80.1, 38.25), (80.8, 38.95))
 path("VDCI", F, SIG, (80.8, 38.95), (82.4, 38.95), (82.7, 39.25), (82.7, 40.75))
-path("VDCI", B, 0.3, (80.8, 38.95), (80.8, 45.15))                       # VDCIA (pin 25), under the chip
+path("VDCI", B, PWR, (80.8, 38.95), (80.8, 45.15))                      # VDCIA (pin 25), under the chip
 path("VDCI", F, SIG, (80.8, 45.15), (80.8, 44.4))
+path("VDCI", F, PWR, (80.8, 45.15), (79.8, 45.15), (79.21, 45.74))      # C6
 via("VDCI", 80.8, 38.95); via("VDCI", 80.8, 45.15)
 
 # ---------------------------------------------------------------- ground copper the pours can't do as well
-path("GND", F, 0.8, (74.8, 52.1), (74.8, 51.1))                         # antenna shorting leg into the ground edge
-# U1's exposed pad is its only ground: wide B.Cu spine up to the antenna's ground edge (RF return), and down to C1 + C3
-path("GND", B, 1.2, (82.9, 43.0), (82.9, 50.9))
-path("GND", B, 0.8, (82.9, 43.0), (82.9, 39.775), (81.025, 37.9))
-path("GND", F, 0.4, (81.025, 36.5625), (81.025, 37.9), (82.2375, 37.9))
+path("GND", F, PWR, (81.025, 36.5625), (81.025, 37.5), (81.725, 38.2), (82.2375, 38.2))   # DC-DC loop: C1, C3 to one via
 path("GND", F, SIG, (82.98, 20.25), (82.0, 20.25), (81.7, 20.55))       # ZIF pin 3
-via("GND", 82.9, 50.9); via("GND", 81.025, 37.9); via("GND", 81.7, 20.55)
+via("GND", 81.025, 37.5); via("GND", 81.7, 20.55)
 via("GND", 86.2, 20.0); via("GND", 82.2, 17.5)                          # pour under and beside the ZIF, else cut off by its tracks
 
 # ---------------------------------------------------------------- keys left of the chip: pins 26-32, 1-3 fan out on F.Cu
@@ -77,7 +72,7 @@ def fan(k):
 U0 = 122.36
 path("KEY_PA15", F, SIG, (80.65, 43.2), (U0 - 43.2, 43.2), (U0 - 46.61, 46.61), key(15, (73.275, 46.61)))
 path("KEY_PA5", F, SIG, (80.65, 43.6), (U0 + D - 43.6, 43.6), (U0 + D - 48.88, 48.88), key(12, (55.775, 48.88)))
-path("KEY_PA4", F, SIG, (80.65, 44.0), (U0 + 2 * D - 44.0, 44.0), (U0 + 2 * D - 50.7, 50.7), (51.0, 50.7),
+path("KEY_PA4", F, SIG, (80.65, 44.0), (U0 + 2 * D - 44.0, 44.0), (U0 + 2 * D - 50.75, 50.75), (50.95, 50.75),
      (47.16, 54.54), key(9, (38.275, 54.54)))                            # over SW12, below H2's screw head
 # under SW15, then side by side below SW12 and SW9
 path("KEY_PA14", F, SIG, (80.65, 42.8), (fan(0) + 42.8, 42.8), (fan(0) + 38.6, 38.6), (64.7, 38.6), (62.95, 40.35),
@@ -86,19 +81,20 @@ path("KEY_PA13", F, SIG, (80.65, 42.4), (fan(1) + 42.4, 42.4), (fan(1) + 38.2, 3
      (62.95 - (D - PITCH), 39.95), key(3, (3.275, 39.95)))
 path("KEY_PA12", F, SIG, (80.65, 42.0), (fan(2) + 42.0, 42.0), (fan(2) + 37.54, 37.54), key(8, (38.275, 37.54)))
 # over SW11, then diagonally between SW11 and SW8
-path("KEY_PA11", F, SIG, (80.65, 41.6), (fan(3) + 41.6, 41.6), (fan(3) + 34.1, 34.1), (11.4 - D + 34.1, 34.1),
+path("KEY_PA11", F, SIG, (80.65, 41.6), (fan(3) + 41.6, 41.6), (fan(3) + 34.15, 34.15), (11.4 - D + 34.15, 34.15),
      (11.4 - D + 29.5, 29.5), (26.5, 29.5), (24.12, 31.88), key(5, (20.775, 31.88)))
-path("KEY_PA10", F, SIG, (81.5, 40.35), (fan(4) + 40.35, 40.35), (fan(4) + 33.7, 33.7), (11.4 + 33.7, 33.7),
+path("KEY_PA10", F, SIG, (81.5, 40.35), (fan(4) + 40.35, 40.35), (fan(4) + 33.75, 33.75), (11.4 + 33.75, 33.75),
      (11.4 + 22.95, 22.95), key(2, (3.275, 22.95)))
 path("KEY_PB6", F, SIG, (81.9, 40.75), (81.9, 40.2), (81.65, 39.95), (fan(5) + 39.95, 39.95), (fan(5) + 31.88, 31.88),
      key(11, (55.775, 31.88)))
 path("KEY_PB0", F, SIG, (82.3, 40.75), (82.3, 39.8), (82.05, 39.55), (fan(6) + 39.55, 39.55), (73.275, 73.275 - fan(6)), key(14, (73.275, 29.61)))
 
 # ---------------------------------------------------------------- lanes right of the chip, left to right = pins 7..20
-path("KEY_PA6", F, SIG, (83.9, 40.75), (83.9, 39.95), (lane(0), 123.85 - lane(0)), (lane(0), lane(0) - 55), (75.94, 20.94), (46.4, 20.94),
-     (44.99, 22.35), (27.55, 22.35), (20.775, 15.575))                   # SW4, over SW7
-path("KEY_PA7", F, SIG, (84.3, 40.75), (84.3, 123.85 + D - 84.3), (lane(1), 123.85 + D - lane(1)), (lane(1), lane(1) - 55 - D),
-     (75.54 + D, 20.54), key(7, (38.275, 20.54)))
+LOW = 57.0                                                                # x - y of pin 7's way out, below the SWD holes
+path("KEY_PA6", F, SIG, (83.9, 40.75), (83.9, 39.95), (lane(0), 123.85 - lane(0)), (lane(0), lane(0) - LOW), (LOW + 20.94, 20.94), (46.4, 20.94),
+     (44.94, 22.4), (27.6, 22.4), (20.775, 15.575))                   # SW4, over SW7
+path("KEY_PA7", F, SIG, (84.3, 40.75), (84.3, 123.85 + D - 84.3), (lane(1), 123.85 + D - lane(1)), (lane(1), lane(1) - LOW - D),
+     (LOW + 20.54 + D, 20.54), key(7, (38.275, 20.54)))
 CUT = [0.4 + (2 * PITCH - D) * k for k in range(6)]          # concentric corners
 def right(net, k, y, *rest):
     path(net, F, SIG, (85.15, y), *turn(y, k + 2, CUT[k]), *rest)
@@ -120,57 +116,66 @@ top("KEY_PB7", 0, 84.3, (lane(8), lane(8) - SE), (SE + 4.6, 4.6), (8.5, 4.6), (7
 top("KEY_PB4", 1, 83.9, (lane(9), lane(9) - SE - D), (SE + D + 4.2, 4.2), (49.475 + 4.2, 4.2), key(16, (42.735, -6.74)))
 top("KEY_PB23", 2, 83.5, (lane(10), 2.3), (82.708, 2.3 - lane(10) + 82.708), key(18, (82.708, -14.733)))
 # boot key: must cross SW18's track, so it dives at the chip and follows the board edge on B.Cu into SW17's B.Cu pad
-path("KEY_PB22", F, SIG, (83.1, 45.25), (83.1, 46.95), (83.35, 47.2), (85.3, 47.2), (85.5, 47.4))
-via("KEY_PB22", 85.5, 47.4)
-path("KEY_PB22", B, SIG, (85.5, 47.4), (89.2, 43.7), (89.2, 1.7), (81.6, -5.9), (58.022, -5.9), (56.518, -7.402))
+path("KEY_PB22", F, SIG, (83.1, 45.25), (83.1, 46.95), (83.35, 47.2), (86.3, 47.2), (86.6, 47.5))
+via("KEY_PB22", 86.6, 47.5)
+path("KEY_PB22", B, SIG, (86.6, 47.5), (89.2, 44.9), (89.2, 1.7), (81.6, -5.9), (58.022, -5.9), (56.518, -7.402))
 
 # ---------------------------------------------------------------- trackpad ZIF: pull-ups R4, R5 and supply on its left
-path("TP_SCL", F, SIG, (82.98, 19.25), (81.275, 19.25), (81.025, 19.0), (81.025, 17.6625))
+path("TP_SCL", F, SIG, (82.98, 19.25), (81.4, 19.25), (81.15, 19.0), (81.15, 17.6625))
 path("TP_SDA", F, SIG, (X1 + 3 * PITCH, 19.0), (X1 + 3 * PITCH, 15.8375))
-path("BAT", F, 0.3, (82.98, 19.75), (80.2, 19.75), (80.2, 16.1375), (80.5, 15.8375), (82.5075, 15.8375))
+path("BAT", F, SIG, (82.98, 19.75), (82.0, 19.75))
+path("BAT", F, PWR, (82.0, 19.75), (80.2, 19.75), (80.2, 16.3375), (80.7, 15.8375), (82.6325, 15.8375))
 
-# ---------------------------------------------------------------- BAT trunk: pin 6 / C3 -> under the fan -> ZIF -> charger
+# ---------------------------------------------------------------- SWD holes J2 (3V3 GND / CLK DIO), stubs off the trackpad I2C
+path("TP_SCL", F, SIG, (81.85, 19.25), (81.85, 18.5))
+via("TP_SCL", 81.85, 18.5)
+path("TP_SCL", B, SIG, (81.85, 18.5), (82.5, 19.15), (82.5, 27.96), (81.6, 28.86))
+path("TP_SDA", F, SIG, (86.3485, 25.5515), (86.55, 25.35))
+via("TP_SDA", 86.55, 25.35)
+path("TP_SDA", B, SIG, (86.55, 25.35), (86.55, 26.45), (84.14, 28.86))
+
+# ---------------------------------------------------------------- BAT trunk: pin 6 / C3 -> SWD hole 1 -> under the fan -> ZIF -> charger
 path("BAT", F, SIG, (83.5, 40.75), (83.5, 38.7))
-path("BAT", F, 0.4, (83.9625, 38.2), (84.7, 37.4625), (84.7, 31.5))
-via("BAT", 84.7, 31.5)                                                  # 1.8 below the USB pair: B.Cu ground passes between
-path("BAT", B, 0.5, (84.7, 31.5), (84.7, 25.9), (80.2, 21.4), (80.2, 19.75))
+path("BAT", F, PWR, (83.9625, 38.2), (84.7, 37.4625), (84.7, 33.4), (84.2, 32.9), (82.4, 32.9), (81.6, 32.1), (81.6, 31.4))
+# J2 pin 1 is the layer change; its pad ends 0.95 below the USB pair: B.Cu ground passes between
+path("BAT", B, PWR, (81.6, 31.4), (80.2, 30.0), (80.2, 19.75))
 via("BAT", 80.2, 19.75)
-path("BAT", B, 0.5, (80.2, 19.75), (77.95, 17.5), (47.45, 17.5), (31.1, 1.15))
+path("BAT", B, PWR, (80.2, 19.75), (77.95, 17.5), (47.45, 17.5), (31.1, 1.15))
 via("BAT", 31.1, 1.15)                                                  # and here between BAT and VBUS
-path("BAT", F, 0.5, (31.1, 1.15), (31.1, -0.35))
-path("BAT", F, 0.5, (29.1375, -0.35), (33.05, -0.35))
+path("BAT", F, PWR, (31.1, 1.15), (31.1, -0.35))
+path("BAT", F, PWR, (29.1375, -0.35), (33.05, -0.35))
 
 # ---------------------------------------------------------------- cell and charger
 # outer edge -> between SW1 and SW2 -> between SW1 and SW4 (under the pinky key's F.Cu track) -> fuse
-path("CELL_P", B, 0.6, (-8.85, 8.9), (8.2, 8.9), (10.3, 6.8), (10.3, 2.1), (13.7, -1.3))
+path("CELL_P", B, PWR, (-8.85, 8.9), (8.2, 8.9), (10.3, 6.8), (10.3, 2.1), (13.7, -1.3))
 via("CELL_P", 13.7, -1.3)
-path("CELL_P", F, 0.6, (13.7, -1.3), (15.475, -1.3))
-path("VCELL", F, 0.6, (17.525, -1.3), (27.2625, -1.3))
-path("VBUS", F, 0.5, (34.4, -0.35), (37.8, -0.35))
+path("CELL_P", F, PWR, (13.7, -1.3), (15.475, -1.3))
+path("VCELL", F, PWR, (17.525, -1.3), (27.2625, -1.3))
+path("VBUS", F, PWR, (34.4, -0.35), (37.8, -0.35))
+path("VBUS_RC", F, PWR, (37.8, -2.075), (39.3, -2.075))
 path("ISET", F, SIG, (35.75, 1.55), (37.8, 1.55))
 path("ISET2", F, SIG, (39.625, 1.55), (41.1, 1.55))
 
 # ---------------------------------------------------------------- USB-C
-# VBUS: both pad pairs drop between their CC resistor's pads into one bar; B.Cu down between the switch holes to the charger
+# every track leaves on its pad's center line. VBUS: one U around the CC resistors' inner pads; B.Cu down between the switch holes to the charger
 BAR = 42.2
-path("VBUS", F, 0.4, (0.9, 46.05), (0.9, BAR + 0.26), (0.64, BAR))
-path("VBUS", F, 0.4, (-3.9, 46.05), (-3.9, BAR))
-path("VBUS", F, 0.5, (0.64, BAR), (-3.9, BAR))
-via("VBUS", 0.64, BAR); via("VBUS", 34.4, -0.35)
-path("VBUS", B, 0.5, (0.64, BAR), (2.6, BAR - 1.96), (2.6, 32.9), (20.0, 15.5), (20.0, 9.7), (30.05, -0.35), (34.4, -0.35))
-path("CC1", F, SIG, (-0.15, 46.06), (-0.15, 43.6))
+path("VBUS", F, PWR, (0.9, 46.05), (0.9, BAR + 0.6), (0.3, BAR), (-3.3, BAR), (-3.9, BAR + 0.6), (-3.9, 46.05))
+via("VBUS", 0.6, BAR + 0.3); via("VBUS", 34.4, -0.35)
+path("VBUS", B, PWR, (0.6, BAR + 0.3), (2.6, BAR - 1.7), (2.6, 32.9), (20.0, 15.5), (20.0, 9.7), (30.05, -0.35), (34.4, -0.35))
+path("CC1", F, SIG, (-0.25, 46.06), (-0.25, 43.6))
 path("CC2", F, SIG, (-3.25, 46.06), (-3.25, 43.6))
-# full-speed pair: A/B row ties at the connector, then one straight run on B.Cu (DN above / left of DP)
-path("USB_DP", F, SIG, (-2.35, 46.06), (-2.35, 44.45), (-2.1, 44.2), (-1.5, 44.2), (-1.25, 43.95))
-path("USB_DP", F, SIG, (-1.25, 46.06), (-1.25, 43.6))
-path("USB_DN", F, SIG, (-1.8, 46.06), (-1.8, 44.85))
-path("USB_DN", F, SIG, (-0.7, 46.06), (-0.7, 44.85))
-via("USB_DP", -1.25, 43.6); via("USB_DN", -1.8, 44.85); via("USB_DN", -0.7, 44.85)
+# full-speed pair: DP pads (B6, A6) join at the DP via, DN pads (A7, B7) join on B.Cu, then one straight run there (DN above / left of DP)
+DPV, DNV = (-1.25, 43.6), 44.9
+path("USB_DP", F, SIG, (-2.25, 46.06), (-2.25, DPV[1] + 1.0), DPV)
+path("USB_DP", F, SIG, (-1.25, 46.06), DPV)
+path("USB_DN", F, SIG, (-1.75, 46.06), (-1.75, DNV))
+path("USB_DN", F, SIG, (-0.75, 46.06), (-0.75, DNV))
+via("USB_DP", *DPV); via("USB_DN", -1.75, DNV, 0.5); via("USB_DN", -0.75, DNV, 0.5)   # 0.5: tracks pass at the pads' 0.5 pitch
 P2 = 0.35                                                                 # pair pitch
 DN, E = 40.6, P2 * math.sqrt(2)
-S1, S2, R0, YB = 44.15, 103.3, 86.3, 33.65                               # x + y of both 45 degree runs, chip-side x, y under L1
-path("USB_DN", B, SIG, (-1.8, 44.85), (-0.7, 44.85), (S1 - DN, DN), (S2 - DN, DN), (S2 - YB, YB), (R0 - 1.5, YB), (R0, YB + 1.5), (R0, 44.9))
-path("USB_DP", B, SIG, (-1.25, 43.6), (S1 - E - 43.6, 43.6), (S1 - E - DN + P2, DN - P2), (S2 - E - DN + P2, DN - P2),
+S1, S2, R0, YB = 44.4, 103.3, 86.3, 33.65                               # x + y of both 45 degree runs, chip-side x, y under L1
+path("USB_DN", B, SIG, (-1.75, DNV), (S1 - DNV, DNV), (S1 - DN, DN), (S2 - DN, DN), (S2 - YB, YB), (R0 - 1.5, YB), (R0, YB + 1.5), (R0, 44.9))
+path("USB_DP", B, SIG, DPV, (S1 - E - DPV[1], DPV[1]), (S1 - E - DN + P2, DN - P2), (S2 - E - DN + P2, DN - P2),
      (S2 - E - YB + P2, YB - P2), (R0 - 1.5 + E - P2, YB - P2), (R0 + P2, YB + 1.5 - E + P2), (R0 + P2, 43.15), (87.1, 43.6), (87.1, 44.0))
 via("USB_DN", R0, 44.9); via("USB_DP", 87.1, 44.0)
 path("USB_DN", F, SIG, (85.15, 44.4), (85.8, 44.4), (R0, 44.9))
@@ -199,9 +204,9 @@ def add_track(board, net, layer, w, a, b):
     t.SetStart(mm(*a)); t.SetEnd(mm(*b)); t.SetWidth(pcbnew.FromMM(w)); t.SetLayer(layer); t.SetNet(net); t.SetLocked(True)
     board.Add(t)
 
-def add_via(board, net, x, y):
+def add_via(board, net, x, y, d=0.6):
     v = pcbnew.PCB_VIA(board)
-    v.SetPosition(mm(x, y)); v.SetWidth(pcbnew.FromMM(0.6)); v.SetDrill(pcbnew.FromMM(0.3)); v.SetNet(net); v.SetLocked(True)
+    v.SetPosition(mm(x, y)); v.SetWidth(pcbnew.FromMM(d)); v.SetDrill(pcbnew.FromMM(0.3)); v.SetNet(net); v.SetLocked(True)
     board.Add(v)
 
 def main():
@@ -225,8 +230,8 @@ def main():
             at.append(p)
         for a, b in zip(at, at[1:]):
             add_track(board, netof(board, net), layer, w, a, b); n += 1; length += math.dist(a, b)
-    for net, x, y in vias:
-        add_via(board, netof(board, net), x, y)
+    for net, *at in vias:
+        add_via(board, netof(board, net), *at)
     pcbnew.SaveBoard(str(BRD), board)
     print(f"{len(tracks)} paths, {n} segments, {length:.0f} mm, {len(vias)} vias")
 
