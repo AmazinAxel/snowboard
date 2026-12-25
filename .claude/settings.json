@@ -1,7 +1,7 @@
 {
   "extraKnownMarketplaces": {
     "kicad-happy": {
-      "source": { "source": "github", "repo": "aklofas/kicad-happy" }
+      "source": { "source": "github", "repo": "aklofas/kicad-happy", "ref": "f0ef39278d0ca7123bf74f232e727a9a9f0bea4b" }
     }
   },
   "enabledPlugins": {

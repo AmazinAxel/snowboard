@@ -24,6 +24,7 @@
           kicad uv f3d
           python312 kpy kpyBin
           freerouting kikit interactive-html-bom
+          bubblewrap           # .mcp.json: freerouting's unauthenticated HTTP API in a network of its own
           imagemagick librsvg poppler-utils   # librsvg: fab.sh mockup.png
           wchisp wlink bluez   # flash/debug; btmon for BLE interval checks
           openems              # optional antenna sanity sim
