@@ -8,14 +8,14 @@
       "command": "bash",
       "args": [
         "-c",
-        ". ~/.cache/snowlayer-dev/dev.sh >/dev/null 2>&1; exec freerouting --gui.enabled=false --api_server.enabled=true --api_server.authentication.enabled=false --mcp_server.enabled=true --mcp_server.authentication.enabled=false --mcp_server.stdio=true"
+        ". ~/.cache/snowlayer-dev/dev.sh >/dev/null 2>&1; command -v bwrap >/dev/null && set -- bwrap --dev-bind / / --unshare-net --die-with-parent --; exec \"$@\" freerouting --gui.enabled=false --api_server.enabled=true --api_server.authentication.enabled=false --mcp_server.enabled=true --mcp_server.stdio=true"
       ]
     },
     "build123d": {
       "command": "bash",
       "args": [
         "-c",
-        ". ~/.cache/snowlayer-dev/dev.sh >/dev/null 2>&1; unset VIRTUAL_ENV; exec uv tool run --python 3.12 build123d-mcp@latest"
+        ". ~/.cache/snowlayer-dev/dev.sh >/dev/null 2>&1; unset VIRTUAL_ENV; exec uv tool run --exclude-newer 2026-12-18 --python 3.12 build123d-mcp@0.3.92"
       ]
     }
   }
