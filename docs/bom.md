@@ -50,7 +50,7 @@ Not used (deliberate): diodes, ESD, LEDs, LDO, power switch, reset/boot buttons,
 | **Total** | **~85–115** before tax; see § Cheapest build |
 Keycaps, plates, overlay: 3D printed/resin (filament only). Order spares of U1, Y1 and J1: cheap, and the likeliest to be spoiled by hand soldering.
 
-### Cheapest build (one keyboard, shipped + 9.2% tax to 98226, prices seen 2026-12-21/22, not checkout quotes)
+### Cheapest build (one keyboard, shipped, sales tax included, prices seen 2026-12-21/22, not checkout quotes)
 | Cart | ~USD |
 |---|---|
 | Typeractive: 40 Choc v1 Red/Brown + 40 sockets, free shipping over $25 | 31 |
