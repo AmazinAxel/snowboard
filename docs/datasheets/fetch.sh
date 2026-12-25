@@ -8,6 +8,8 @@ get TPS43-v1.06.pdf      https://mm.digikey.com/Volume0/opasdata/d220001/medias/
 get CN3058E.pdf          https://pcbparts.dev/mcp/datasheet/C112011
 get HY2112.pdf            https://pcbparts.dev/mcp/datasheet/C168763
 get FS8205A.pdf           https://pcbparts.dev/mcp/datasheet/C2830320
+get FH2112.pdf            https://pcbparts.dev/mcp/datasheet/C2929063
+get LN61C.pdf             https://pcbparts.dev/mcp/datasheet/C141418
 get HL2305.pdf            https://pcbparts.dev/mcp/datasheet/C28646261
 get USB-C-C5345941.pdf   https://pcbparts.dev/mcp/datasheet/C5345941
 get FPC-C2856827.pdf     https://pcbparts.dev/mcp/datasheet/C2856827

@@ -1,25 +1,28 @@
 # Ideas: ergonomics, portability, usefulness
 
-Proposals, nothing decided or built. Ranked by gain per effort. Coordinates = `cad/v2` frame (y up).
+Proposals. #1 is in the case CAD, the rest is undecided. Ranked by gain per effort. Coordinates = `cad/v2` frame (y up).
 
 ## Do before ordering PCBs
 **Paper test (free).** Print keys + pad outline 1:1, hand on home row, trace what the thumb reaches. Settles #1. #8 is the only idea here that needs a PCB change.
 
-## 1. Move the trackpad to the thumb (case + longer FFC)
-The pad now sits beside the inner column, out of thumb reach: using it means leaving home row. Rotating it does not fix that; moving it does.
+## 1. Turn the trackpad to the thumb and move it closer (done in CAD 2026-12-24)
+The pad now sits straight beside the inner column, out of thumb reach. Two separate effects, both wanted:
+- **Angle → wrist.** beekeeb tested both on Toucan2: straight pad = the hand has to turn to work along the pad's axis; pad in line with the hand's pivot = less wrist stress, easier switching (their experience, no measurements). Firmware can turn the axes (#2) but not the wrist.
+- **Position → reach.** Model: flat 2D, straight thumb 105 mm from base joint to tip (literature average), six guessed joint positions. Rough, hence the paper test.
 
-Model: flat 2D, straight thumb 105 mm from base joint to tip (literature average), six guessed joint positions. Rough, hence the paper test.
+"Aim" = angle from the hand pivot in beekeeb's picture (~129 mm below the index home key, scaled from the photo) to the pad center. Ideal rotation ≈ aim.
 
-| Pad center | Frame size change | Pad area the thumb reaches |
-|---|---|---|
-| (102, 17.5) now | – | 1–22% |
-| (111, −9), beside thumb 3 | +9 mm wide, same depth | 34–75% |
-| (111, −25) | +9 mm wide, +16 mm deep | 71–99% |
+| Pad center | Rotation | Aim | Frame size change | Pad area the thumb reaches |
+|---|---|---|---|---|
+| (102, 17.5) now | 0° | 22° | – | 1–22% |
+| **(107, 3), pick** | **23°, same as thumb 3** | 27° | +12 mm wide, same depth | 18–51% |
+| (111, −18.5) | 23° | 35° | +16 mm wide, +16 mm deep | 56–92% |
+| (111, −9) | 0° | 32° | +9 mm wide, same depth | 34–75%, but wrist turned ~32° |
 
-- Rotating the pad gained no reach in any case and cost width. Toucan2 turns the pad; here firmware can turn the axes for free (#2).
-- Bonus: pad ends up 27+ mm further from the antenna it may detune.
-- Cost: the stand cannot simply move along. With its support under the new bay, the top inner keys fall outside the support triangle and tip the half. Needs a leg behind the pad, or #4.
-- 50 mm FFC probably too short (J3 at (84.6, 20)).
+- Pick = Toucan2's arrangement on this board: about one row lower, in line with thumb 3.
+- Bonus: pad moves away from the antenna it may detune.
+- Stand: stays where it was, in its own square bay behind the turned pad. Moving it along would leave the top inner keys outside the support triangle.
+- FFC: 50 mm may still reach (J3 at (84.6, 20)); check folds in CAD.
 
 ## 2. Thumb-shaped pointer (firmware)
 A thumb swings around its joint, so a "straight" 40 mm swipe is an arc: ~2 mm bow, direction drifting about ±12° (at 95 mm radius). Pairing-style calibration: three sideways swipes, fit the pivot, store it. Then swing = X, reach = Y. Handles any pad angle and any hand. Needs absolute coordinates (IQS572 has them). No existing keyboard firmware found doing this (short search).
@@ -30,7 +33,7 @@ A thumb swings around its joint, so a "straight" 40 mm swipe is an arc: ~2 mm bo
 
 ## 4. Carry case that becomes the stand (print only)
 Two shells hinged at the inner edges. Closed: both halves protected, ~33 mm thick. Open: hinge stops as a shallow roof, each half held at 14° tent and turned 6° (12° between halves). That is the most neutral of six geometries in the Rempel study.
-- Works on a lap, same posture everywhere, supports the full underside (no tipping, frees #1).
+- Works on a lap, same posture everywhere, supports the full underside (no tipping).
 - Drops the bought stands. Slot in the ridge for a phone or tablet.
 - Cost: biggest CAD job here; fixes the distance between halves while in the case. No product found that does this; Voyager and Go60 keep case and legs separate.
 

@@ -15,7 +15,7 @@ from build123d import Axis, Color, Compound, Face, Plane, Pos, Rectangle, Rot, W
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 import components as C
-from components import B, HOLES, OUTLINE, PAD_C, PAD_H, PAD_W, SW, T
+from components import B, HOLES, OUTLINE, PAD_H, PAD_R, PAD_W, SW, T, on_pad
 from geom import prism
 
 # --- fit -------------------------------------------------------------------------------------------------------------
@@ -89,11 +89,19 @@ CAVITY = unary_union([CAVITY] + [Polygon([(x - 2 * FIT - CUT, y), (x, y - 2 * FI
                                  for x, y in reflex(BOARD, 60)])
 RING = BOARD.buffer(FIT + WALL, join_style=M)
 EDGE_X = 89.7 + FIT     # nothing of the case above the PCB, so it drops straight in; the trackpad overhangs by 10 mm
-x0, y0 = PAD_C[0] - PAD_W / 2 - FIT, PAD_C[1] - PAD_H / 2 - FIT
-x1, y1 = PAD_C[0] + PAD_W / 2 + FIT, PAD_C[1] + PAD_H / 2 + FIT
-BAY = box(EDGE_X, y0 - WALL, x1 + WALL, y1 + WALL)
+# stand bay: square box beside the board, far back so the stand holds up the top inner keys. The turned trackpad bay hangs on its front.
+y0, x1, y1 = -4.55, 122.7, 39.55       # inner faces
+HX, HY = (EDGE_X + WALL, x1), (y0, y1)                   # stand recess
+STAND_BOX = box(EDGE_X, y0 - WALL, x1 + WALL, y1 + WALL)
 COVER_X = 79.1     # key side of the cover, 0.6 from the caps
-HX, HY = (EDGE_X + WALL, x1), (y0, y1)                   # stand recess = whole bay
+FAR = 15.0         # the trackpad bay is open toward the keys: drawn this much too long there, then cut at COVER_X or EDGE_X
+PU, PV = PAD_W / 2 + FIT, PAD_H / 2 + FIT                # trackpad bay, inner faces in the trackpad's frame
+PAD_IN = on_pad(box(-PU - FAR, -PV, PU, PV))
+PLAN = unary_union([on_pad(box(-PU - FAR, -PV - WALL, PU + WALL, PV + WALL)), box(70, y0 - WALL, x1 + WALL, y1 + WALL)])     # both bays, outside
+BAY_IN = unary_union([PAD_IN, box(70, y0, x1, y1)])      # both bays, inside
+OUT = box(EDGE_X, -80, 200, 100)                         # beside the board
+BAY = PLAN.intersection(OUT)
+COVER = PLAN.intersection(box(COVER_X, -80, 200, 100))
 Z_ROOF = Z_BOT + HINGE[2] + HINGE_IN
 # battery bay: only as long as the pocket, flush with the frame's front, sharing the PCB ring's outer wall.
 # Tabbed cell sits loose in the pocket: end walls stop it sliding, the lid keeps it down (add a foam/tape shim if it rattles).
@@ -110,11 +118,25 @@ LID = box(TRAY.bounds[0], TRAY.bounds[1], SKIRT_X + WALL, TRAY.bounds[3])     # 
 TONGUE = ((BY0 + BY1) / 2 - 13.5, (BY0 + BY1) / 2 + 13.5)     # y, one tongue, centered on the pocket
 Z_GROOVE = (Z_LID - 2.2, Z_LID - 0.8)
 SLOTS = [(y - 1.15, y + 1.15) for _, y in J4]   # y, one notch per wire in the shared wall
+# inline fuse F2 in heat-shrink: lies in the upper corner between cell and shared wall, in front of the lid's stop
+_r = C.FUSE_D / 2
+assert math.hypot(BX1 - _r - (BX0 + C.CELL_D / 2), Z_LID - _r - (C.CELL_Z + C.CELL_D / 2)) >= C.CELL_D / 2 + _r, "no room for the cell fuse"
+assert TONGUE[0] - (BY0 + FIT + C.TAB_L) >= C.FUSE_L, "cell fuse reaches the lid's stop"
+# J4's two joints are the only bare battery metal: a plate under them (the frame is open below), a rib between them on the lid
+J4_X = max(x for x, _ in J4)
+GUARD = box(BX1 + WALL - 0.1, SLOTS[0][0] - 0.35, J4_X + 1.45, SLOTS[1][1] + 0.35)
+Z_GUARD = -C.JOINT - FIT
 TX = (HX[0] + HX[1]) / 2
-# cover tongues hang in the end wall slots, flush with the walls: (point on the wall's inner face, outward normal, width)
-COVER_TONGUES = [((TX, y0), (0, -1), GRIP - 2 * FIT), ((TX, y1), (0, 1), GRIP - 2 * FIT)]
-FFC_Y, FFC_W = PAD_C[1], 4.7      # window in the key side wall, half width; centered on the bay, the FFC (J3) passes off center
+# cover tongues hang in wall slots, flush with the walls: (point on the wall's inner face, outward normal, width)
+TU = 5.0           # front tongue, along the trackpad bay's front wall
+PAD_N = (math.sin(math.radians(PAD_R)), -math.cos(math.radians(PAD_R)))      # that wall's outward normal
+REAR = ((TX, y1), (0, 1), GRIP - 2 * FIT)              # over the edge of the stand roof
+FRONT = (on_pad(Point(TU, -PV)).coords[0], PAD_N, GRIP - 2 * FIT)     # over a post on the floor
+COVER_TONGUES = [REAR, FRONT]
+POST = 1.6
+FFC_Y, FFC_W = (y0 + y1) / 2, 4.7      # window in the key side wall, half width; centered on the stand bay, the FFC (J3) passes off center
 Z_TONGUE = 1.2
+Z_PRY = Z_TONGUE - 1.6                 # front slot starts here: room for a nail under the tongue
 
 
 def ledge_keepout():
@@ -164,8 +186,8 @@ def bracket(a, b, u, v):
     return profile(at, n, v - u, [(-WALL / 2, -LEDGE_T - w - WALL / 2), (w, -LEDGE_T), (w, 0), (-WALL / 2, 0)])
 
 
-def rect(b, z):
-    return Pos(0, 0, z) * Face(Wire.make_polygon([(b[0], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3])], close=True))
+def face(poly, z):
+    return Pos(0, 0, z) * Face(Wire.make_polygon(list(poly.exterior.coords)[:-1], close=True))
 
 
 def edge_box(at, n, w, u0, u1):
@@ -230,6 +252,7 @@ def frame(springs=True):
     f -= prism(TRAY_IN, Z_TRAY, 20)
     for a, b in SLOTS:
         f -= prism(box(BX1 - 0.1, a, BX1 + WALL + 0.1, b), T + 0.05 - FIT, 20)     # wires to J4
+    f += prism(GUARD, Z_BOT, Z_GUARD)
     cx = C.CELL_C[0]                                                   # polarity marks in the pocket floor: + front (user), - rear
     for y in (BY0 + 13, BY1 - 13):
         f -= prism(box(cx - 2.5, y - 0.5, cx + 2.5, y + 0.5), Z_TRAY - 0.4, Z_TRAY + 1)
@@ -237,20 +260,24 @@ def frame(springs=True):
     f -= prism(box(BX0 - OUT_W + WALL, TONGUE[0] - FIT, BX0 + 0.1, TONGUE[1] + FIT), *Z_GROOVE)     # blind
     for a, b in LIPS:                                                  # windows the lid lips hook into
         f -= prism(box(BX1 - 0.1, a - FIT, BX1 + WALL + 0.1, b + FIT), Z_LIPHOOK[0] - FIT, Z_LIPHOOK[1] + PLAY)
-    # trackpad bay: walls + 45 deg ledge; roof halfway up, tenting stand under it
+    # stand bay: roof halfway up, tenting stand under it
     top = Z_ROOF + ROOF
-    inner = (80, y0 + SEAT_W, x1 - SEAT_W, y1 - SEAT_W)
-    bay = prism(BAY, Z_BOT, Z_LIP)
-    bay -= prism(box(80, y0, x1, y1), Z_SEAT, 20)
-    bay -= prism(box(*inner), top, 20)
-    bay -= prism(box(80, y0, x1, y1), top, Z_SEAT - 0.4 - SEAT_W)
-    bay -= loft([rect((80, y0, x1, y1), Z_SEAT - 0.4 - SEAT_W), rect(inner, Z_SEAT - 0.4)])
+    bay = prism(BAY, Z_BOT, Z_LIP) - prism(BAY_IN, top, 20)
+    bay -= prism(BAY_IN.intersection(box(HX[0], -80, 200, 100)).difference(STAND_BOX), Z_TRAY, top + 0.01)       # trackpad bay: floor on the bed
     bay -= prism(box(HX[0], HY[0], HX[1], HY[1]), Z_BOT - 1, Z_ROOF)
     bay -= prism(box(HX[0], FFC_Y - FFC_W, HX[1], FFC_Y + FFC_W), Z_ROOF - 1, top + 0.01)
-    for at, n, w in COVER_TONGUES:
-        bay -= prism(edge_box(at, n, GRIP, 0, WALL + 1), Z_BOT - 1, 20)
-        bay -= prism(edge_box(at, n, GRIP, -FIT, 0.1), Z_ROOF - 1, top + 0.01)
+    # trackpad: 45 deg ledge on the bay's own walls, a rail on the stand roof under the edge that has no wall
+    inner = on_pad(box(-PU - FAR, -PV + SEAT_W, PU - SEAT_W, PV - SEAT_W))
+    seat = prism(PAD_IN, Z_SEAT - 0.4 - SEAT_W, Z_SEAT) - prism(inner, Z_SEAT - 0.4, Z_SEAT)
+    seat -= loft([face(PAD_IN, Z_SEAT - 0.4 - SEAT_W), face(inner, Z_SEAT - 0.4)])
+    bay += seat & prism(OUT.difference(box(70, y0, x1, y1)), 0, 20)
+    bay += prism(on_pad(box(-PU - FAR, PV - SEAT_W, PU, PV + FIT)).intersection(box(HX[0], FFC_Y + FFC_W, x1, y1)), top, Z_SEAT)
+    at, n, w = FRONT
+    bay += prism(edge_box(at, n, w - 4.0, -FIT - POST, -FIT), Z_BOT, top)
+    for (at, n, w), z in ((REAR, Z_BOT - 1), (FRONT, Z_PRY)):
+        bay -= prism(edge_box(at, n, GRIP, 0, WALL + 1), z, 20)
         bay -= prism(edge_box(at, n, GRIP, -SEAT_W - 0.1, 0.1), top, 20)           # no trackpad ledge without a wall behind it
+    bay -= prism(edge_box(REAR[0], REAR[1], GRIP, -FIT, 0.1), Z_ROOF - 1, top + 0.01)
     f += bay
     # FFC: right half comes from under the PCB, left half over it
     f -= prism(box(88, FFC_Y - FFC_W, 91.3, FFC_Y + FFC_W), Z_BOT + 0.8, Z_SEAT - 3)
@@ -270,6 +297,11 @@ def lid():
     l += prism(box(SKIRT_X, LID.bounds[1], SKIRT_X + WALL, LID.bounds[3]), T + 1.55 + FIT, Z_LID)
     for a, b in SLOTS:
         l += prism(box(BX1, a + FIT, SKIRT_X + 0.1, b - FIT), T + 1.55 + FIT, Z_LID)
+    # rib between the two joints: 45 deg on top, clear of the bottomed-out pinky cap
+    x0, z0 = SKIRT_X, T + FIT
+    x1 = SKIRT_X + WALL
+    zt = C.CAP_Z[0] - FIT * math.sqrt(2) + (SW["SW2"]["at"][0] - C.CAP[0] / 2 - x1)
+    l += profile((x0, WIRE_Y), (1, 0), WALL, [(0, z0), (WALL + zt - z0, z0), (WALL, zt), (0, zt)])
     for a, b in LIPS:
         at, (z0, z1) = (BX1 + WALL, (a + b) / 2), Z_LIPHOOK
         l += profile(at, (1, 0), b - a, [(FIT + 0.1, z1), (-CATCH, z1), (-CATCH, z1 - .3), (FIT, z0), (FIT + 0.1, z0)])
@@ -277,12 +309,14 @@ def lid():
 
 
 def overlay():
-    """Square cover: slab flush with the outer walls, plus skirts that close the bay above the PCB (key side + both ends)."""
-    a, b, c, d = COVER_X, y0 - WALL, x1 + WALL, y1 + WALL
-    e = EDGE_X - FIT
-    o = prism(box(a, b, c, d), Z_COVER, Z_COVER + OVERLAY)
-    o += prism(unary_union([box(a, b, a + WALL, y1), box(a, b, e, y0)]), T + FIT, Z_COVER)
-    o += prism(box(a, y1, e, d), T + C.HEIGHT["U1"] + FIT + 0.05, Z_COVER)      # over the MCU's upper edge
+    """Cover over both bays: slab flush with the outer walls, plus skirts that close them above the PCB (key side + both ends)."""
+    o = prism(COVER, Z_COVER, Z_COVER + OVERLAY)
+    edge = on_pad(box(-PAD_W / 2, -PAD_H / 2, PAD_W / 2, PAD_H / 2))         # one layer deep groove: the thumb feels where the trackpad ends
+    o -= prism(edge.difference(edge.buffer(-WALL, join_style=M)), Z_COVER + OVERLAY - LAYER, 20)
+    skirt = COVER.difference(COVER.buffer(-WALL, join_style=M)).intersection(box(COVER_X, -80, EDGE_X - FIT, 100))
+    rear = box(COVER_X, y1, 200, 100)
+    o += prism(skirt.difference(rear), T + FIT, Z_COVER)
+    o += prism(skirt.intersection(rear), T + C.HEIGHT["U1"] + FIT + 0.05, Z_COVER)      # over the MCU's upper edge
     for at, n, w in COVER_TONGUES:
         o += prism(edge_box(at, n, w, 0, WALL), Z_TONGUE, Z_COVER)
         o -= prism(edge_box(at, n, w - 4.0 + 2 * FIT, -.1, WALL + .1), Z_ROOF - PLAY, Z_ROOF + ROOF + FIT)
@@ -349,7 +383,8 @@ def check(case):
         # parts that rest on the case: must still slide FIT in every direction
         for n in ("pcb", "trackpad", "cell", "hinge", "lid", "overlay"):
             m = Pos(0, 0, -0.01 if n == "hinge" else 0.01) * (comp | case)[n]
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            c, k = math.cos(math.radians(PAD_R)), math.sin(math.radians(PAD_R))
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (c, k), (-c, -k), (-k, c), (k, -c)):
                 k = FIT - 0.01
                 if volume(case["frame"], Pos(dx * k, dy * k, 0) * m) > 1e-4:
                     bad += 1

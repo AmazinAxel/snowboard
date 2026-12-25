@@ -20,7 +20,7 @@ HOLES = {r: tuple(p["at"]) for r, p in B["parts"].items() if r[0] == "H"}
 
 SOCKET_H = 1.95                 # 1.85 +- 0.1 contacts
 # max height above the parts face (package max + solder)
-HEIGHT = {"U1": 0.95, "U2": 1.8, "U3": 1.45, "Q1": 1.25, "Q2": 1.45, "Q3": 1.25, "R13": 0.95, "F1": 1.4, "Y1": 0.9, "L1": 1.4, "J3": 2.1, "C": 1.0, "R": 0.65}
+HEIGHT = {"U1": 0.95, "U2": 1.8, "U3": 1.45, "U4": 1.45, "U5": 1.25, "Q1": 1.25, "Q2": 1.45, "Q3": 1.25, "Q4": 1.45, "R13": 0.95, "F1": 1.4, "Y1": 0.9, "L1": 1.4, "J3": 2.1, "C": 1.0, "R": 0.65}
 USB_X, USB_FRONT = B["parts"]["J1"]["at"][0], 53.31    # shell mouth, 2.10 in front of the front tabs
 # LiFePO4 10440 with factory-welded solder tabs (10.5 x 44.5 max body), no clips: wires solder to the tabs, never to the can.
 # Tabs fold flat over the end caps (~0.3) + solder joint and wire exit (~0.7) per end -> 46.5 overall; width keeps 11.8 for the
@@ -28,10 +28,11 @@ USB_X, USB_FRONT = B["parts"]["J1"]["at"][0], 53.31    # shell mouth, 2.10 in fr
 # The bay runs along the outer edge (pinky side), so the cell lies front to back: CELL = x, y, z. Front end fixed at y -7.9.
 CELL = (11.8, 46.5, 11.1)
 CELL_D, TAB_L = 10.5, 1.0
+FUSE_D, FUSE_L = 3.2, 7.6      # F2, Littelfuse 251 (2.8 x 7.1 max) in the + wire, with heat-shrink
 CELL_C, CELL_Z = (-17.6, -7.9 + 46.5 / 2), -1.8
 JOINT = 1.5                     # solder + wire above/below the board at J4; trim to this, the pinky caps come down to 1.9
 PAD_W, PAD_H, PAD_T = 40.3, 43.3, 1.0   # TPS43 turned 90 deg, +-0.2
-PAD_C = (102.15, 17.5)
+PAD_C, PAD_R = (107.0, 3.0), -23.0      # center, rotation: square to the inner thumb key SW18, in line with the hand (docs/ideas.md)
 CAP = (17.0, 16.5)              # ergogen capx, capy
 CAP_Z = (3.5, 12.0)             # full sweep: skirt at bottom-out .. top at rest
 
@@ -44,6 +45,11 @@ def at_key(ref, shape):
 def at_key2(ref, poly):
     p = SW[ref]
     return translate(rotate(poly, p["rot"], origin=(0, 0)), *p["at"])
+
+
+def on_pad(poly):
+    """Plan polygon from the trackpad's own frame (u along PAD_W, v along PAD_H) to the board's."""
+    return translate(rotate(poly, PAD_R, origin=(0, 0)), *PAD_C)
 
 
 def socket2(half):
@@ -113,9 +119,8 @@ def parts(half):
 
 def trackpad(seat):
     """Module on its 0.15 tape at z = seat; parts under it stay >= 5 mm off the edge, 0.9 tall. Overlay not included."""
-    x, y = PAD_C
-    m = prism(box(x - PAD_W / 2, y - PAD_H / 2, x + PAD_W / 2, y + PAD_H / 2), seat, seat + PAD_T, r_out=3.5)
-    return m + prism(box(x - 14.9, y - 13.8, x + 14.9, y + 13.8), seat - 0.9, seat)
+    m = prism(on_pad(box(-PAD_W / 2, -PAD_H / 2, PAD_W / 2, PAD_H / 2)), seat, seat + PAD_T, r_out=3.5)
+    return m + prism(on_pad(box(-14.9, -13.8, 14.9, 13.8)), seat - 0.9, seat)
 
 
 def ffc(half):

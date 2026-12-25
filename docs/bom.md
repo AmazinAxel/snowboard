@@ -10,28 +10,32 @@ Rule: minimize distinct part types (minimum orders + JLC extended fees cost more
 | 3 | 10 µH shielded wire-wound inductor 1008 (Sunltech SLW252012P100MST, Isat 1.35 A, 500 mΩ) | C207871 | 1 | 1 | DC-DC; omitting = RX 7.5 mA, ~−40% battery. Shielded: less switching field into the crystal/antenna next to it; ~$0.03. Was C54620320 (0805 unshielded), before that C1046 (15 mA multilayer signal inductor, 1.15 Ω: wrong for DC-DC) |
 | 4 | 4.7 µF 0603 16 V X5R (CCTC TCC0603X5R475K160CT) | C380325 | 4 | 4 | VDCID, VDD33, charger VIN, charger BAT. ~$0.01; replaced Samsung C19666 (same spec, ~2× price) |
 | 5 | 2.2 µF 0603 16 V (CL10A225KO8NNNC) | C23630 | 2 | 2 | VINTA (C2), VDCIA (C6) |
-| 6 | 5.1 k 0603 1% | C23186 | 7 | 7 | 2× CC, 2× I2C pull-ups, 2× in series = charger RISET (R1 + R8, 10.2 k, ~119 mA), 1× temperature divider (R11) |
+| 6 | 5.1 k 0603 1% | C23186 | 8 | 8 | 2× CC, 2× I2C pull-ups, 2× in series = charger RISET (R1 + R8, 10.2 k, ~119 mA), 1× temperature divider (R11), 1× lockout detector supply (R17) |
 | 6a | 1.5 Ω 0603 1% (UNI-ROYAL 0603WAF150KT5E) | C22769 | 1 | 1 | R14, in series with C4: USB plug-in damping (`power.md`). Extended, <$0.01 |
-| 7 | 7 | 2× CC, 2× I2C pull-ups, 2× in series = charger RISET (R1 + R8, 10.2 k, ~119 mA), 1× temperature divider (R11) |
 | 7 | CN3058E LiFePO4 charger with temperature input, SOP-8 + exposed pad | C112011 | 1 | 1 | Extended, ~$0.24. Replaced ME4075AM5G (C558564: no temperature input) |
 | 7a | HY2112-AB LiFePO4 protection IC, SOT-23-6 | C168763 | 1 | 1 | Extended, ~$0.13. U3 |
-| 7b | FS8205A dual N-FET, SOT-23-6 | C2830320 | 1 | 1 | Extended, ~$0.05. Q2 |
+| 7b | FS8205A dual N-FET, SOT-23-6 | C2830320 | 2 | 2 | Extended, ~$0.05. Q2, Q4 |
+| 7h | FH2112CB LiFePO4 protection IC, SOT-23-6 | C2929063 | 1 | 1 | Extended, ~$0.05. U4, second stage: other maker than U3 on purpose, never replace by a second HY2112 |
+| 7i | LN61CN2402MR-G 2.4 V open-drain detector, SOT-23 | C141418 | 1 | 1 | Extended, ~$0.05. U5, dead-cell lockout. "CN" = open drain, not "CC" |
+| 7j | 10 k 0603 1% | C25804 | 1 | 1 | Basic. R10 |
 | 7c | AO3400A N-FET, SOT-23 | C20917 | 1 | 1 | Basic, ~$0.08. Q3, reversed-cell gate |
 | 7d | NTC 10 k B3950 1% 0603 (Sunlord SDNT1608X103F3950FTF) | C279936 | 1 | 1 | Extended, ~$0.02. R13, looks like a capacitor: keep it in its bag |
-| 7e | 100 k 0603 1% | C25803 | 3 | 3 | Basic. R9, R10, R12 |
-| 7f | 470 Ω 0603 1% | C23179 | 2 | 2 | Basic. R6, R7 |
-| 7g | 100 nF 0603 50 V X7R | C14663 | 1 | 1 | Basic. C8 |
+| 7e | 100 k 0603 1% | C25803 | 3 | 3 | Basic. R9, R12, R18 |
+| 7f | 470 Ω 0603 1% | C23179 | 4 | 4 | Basic. R6, R7, R15, R16 |
+| 7g | 100 nF 0603 50 V X7R | C14663 | 3 | 3 | Basic. C8, C9, C10 |
 | 8 | USB-C 16P mid-mount (HCTL HC-TYPE C-16P-MM2.4-5A-01, 2.4 mm sink = centered on the board) | C5345942 | 1 | 1 | same pads + notch as the MM0.54 (C5345941) |
 | 9 | ZIF 6P 0.5 mm dual-contact (FPC-05FB-6PH20) | C2856827 | 1 | 1 | ~$0.08 |
 | 10 | FFC 6P 0.5 mm, 50 mm, same-side contacts, stiffened ends (hanxia HX FFC-0.5-6P-50mm) | C7543471 | 1 | 1 | ~$0.05, buy spares. One type for both halves (dual-contact J3); the mirrored half gets its reversed order from the fold (`trackpad.md`). 50 mm = shortest stocked: slack folds into the bay |
 | 11 | TPS43-201A-S | Mouser | 1 | 1 | buy spare (NRFND) |
 | 12 | LiFePO4 10440 (AAA size) with solder tabs | AliExpress | 1 | 1 | `power.md`. Not a 1.5 V AAA, not 3.7 V Li-ion. Wired to J4, no clips |
 | 12b | HL2305 P-FET, SOT-23 (53 mΩ max at −2.5 V) | C28646261 | 1 | 1 | Preferred (no fee), ~$0.05; reverse-polarity protection. Same G/S/D pinout as the AO3401A (C15127) it replaced |
-| 12e | PTC fuse 0805, 200 mA hold / 500 mA trip, 30 V (JK-SMD0805-020-30) | C516070 | 1 | 1 | Extended, ~$0.03. Hold below the cell's 1C (0.28 A); 0.5–4.5 Ω. Replaced 500 mA-hold C269104 (held above 1C) |
+| 12e | PTC fuse 0805, 200 mA hold / 500 mA trip, 30 V (JK-SMD0805-020-30) | C516070 | 1 | 1 | Extended, ~$0.03. F1. Hold below the cell's 1C (0.28 A); 0.5–4.5 Ω. Replaced 500 mA-hold C269104 (held above 1C) |
+| 12f | Axial fuse 1 A fast, Ø2.8 × 7.1 max (Littelfuse 0251001.NRT1L) | C178926 | 1 | 1 | ~$0.24. F2, in the + wire at the cell tab, not on the board |
+| 12g | Clear acrylic conformal coating, Kapton tape, heat-shrink 3–4 mm | – | | | battery safety, `pcb.md` § Hand assembly |
 | 13 | Choc v1 hotswap socket (PG1350) | – | 18 | 18 | hand-soldered |
 | 14 | Kailh Choc v1 Ambients silent | lowprokb.ca | 18 | 18 | |
 | – | PCB | JLC | 1 | 1 | same design |
-Hand-soldered parts per half: 32 + 18 sockets + battery wires. Distinct board part types: 19. Buy from LCSC (its minimum quantities apply); PCBs from JLC, bare.
+Hand-soldered parts per half: 41 + 18 sockets + battery wires. Distinct board part types: 22. Buy from LCSC (its minimum quantities apply); PCBs from JLC, bare.
 
 PCB antenna AE1 = copper (TI SWRA117D IFA), no BOM line.
 JLC stock checked 2026-12-21 (pcbparts daily snapshot): all lines in stock; all parts above. Lines 7–7g checked 2026-12-23, in stock.

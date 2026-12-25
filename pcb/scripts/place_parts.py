@@ -47,6 +47,16 @@ PLACE = {
     "U3": (18.55, -5.0, 180),
     "Q2": (23.4, -5.0, 180),
     "R7": (21.9, -2.35, 180),
+    # second stage + dead-cell lockout, in the free field between the inner columns and the thumbs: same order as stage 1
+    "C9": (58.5, -2.9, 270),
+    "R15": (60.1, -2.9, 270),
+    "U4": (63.9, -3.75, 180),
+    "Q4": (68.85, -3.75, 180),
+    "U5": (73.6, -3.75, 0),
+    "C10": (75.0, -6.5, 0),
+    "R16": (76.3, -3.75, 270),
+    "R17": (77.85, -3.75, 270),
+    "R18": (24.2, -0.4, 0),      # at Q3's end: if the long DET_OUT track breaks, Q3 still sees the polarity
     # reversed-cell gate around Q1: Q3 below it, R10 across it, R9 up to VBUS
     "Q3": (27.75, -5.0, 0),
     "R9": (30.9, -2.4, 90),

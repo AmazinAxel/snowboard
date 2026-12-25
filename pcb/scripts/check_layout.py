@@ -20,8 +20,12 @@ CELL = (-23.5, -7.9, -11.7, 38.6)  # tabbed battery cell x0, y0, x1, y1 in ergog
 MAX_NTC_MM = 4.0       # charge thermistor beside the cell
 SAFETY = [("J4", "1", "CELL_P"), ("J4", "2", "CELL_N"), ("F1", "1", "CELL_P"), ("F1", "2", "VCELL"),
           ("U3", "5", "PROT_VDD"), ("U3", "6", "CELL_N"), ("U3", "1", "FET_OD"), ("U3", "3", "FET_OC"), ("U3", "2", "PROT_CS"),
-          ("Q2", "1", "CELL_N"), ("Q2", "3", "GND"), ("Q2", "6", "FET_OD"), ("Q2", "4", "FET_OC"),
-          ("Q1", "1", "Q1_GATE"), ("Q1", "2", "BAT"), ("Q1", "3", "VCELL"), ("Q3", "1", "VCELL"), ("Q3", "2", "GND"), ("Q3", "3", "Q1_GATE"),
+          ("Q2", "1", "CELL_N"), ("Q2", "3", "CELL_M"), ("Q2", "6", "FET_OD"), ("Q2", "4", "FET_OC"),
+          ("U4", "5", "PROT2_VDD"), ("U4", "6", "CELL_N"), ("U4", "1", "FET2_OD"), ("U4", "3", "FET2_OC"), ("U4", "2", "PROT2_CS"),
+          ("Q4", "1", "CELL_M"), ("Q4", "3", "GND"), ("Q4", "6", "FET2_OD"), ("Q4", "4", "FET2_OC"),
+          ("U5", "1", "DET_OUT"), ("U5", "2", "GND"), ("U5", "3", "DET_VIN"), ("R18", "1", "VCELL"), ("R18", "2", "DET_OUT"),
+          ("R7", "1", "GND"), ("R16", "1", "GND"),
+          ("Q1", "1", "Q1_GATE"), ("Q1", "2", "BAT"), ("Q1", "3", "VCELL"), ("Q3", "1", "DET_OUT"), ("Q3", "2", "GND"), ("Q3", "3", "Q1_GATE"),
           ("U2", "1", "TEMP"), ("R13", "1", "TEMP"), ("R13", "2", "GND")]
 EDGE_MM = 1.5          # USB-C mid-mount at board edge
 
@@ -68,7 +72,9 @@ def main():
         got = {p.GetNetname().lstrip("/") for p in fp[r].Pads() if p.GetNumber() == pad} if r in fp else set()
         check(got == {net}, f"battery safety: {r}.{pad} on {net} (is {', '.join(got) or 'missing'})")
     on_cell_n = {r for r, f in fp.items() for p in f.Pads() if p.GetNetname() == "/CELL_N"}
-    check(on_cell_n == {"J4", "Q2", "U3", "C8"}, f"battery safety: nothing else on CELL_N ({', '.join(sorted(on_cell_n))})")
+    check(on_cell_n == {"J4", "Q2", "U3", "C8", "U4", "C9"}, f"battery safety: nothing else on CELL_N ({', '.join(sorted(on_cell_n))})")
+    on_cell_m = {r for r, f in fp.items() for p in f.Pads() if p.GetNetname() == "/CELL_M"}
+    check(on_cell_m == {"Q2", "Q4"}, f"battery safety: nothing bypasses either stage at CELL_M ({', '.join(sorted(on_cell_m))})")
     on_cell_p = {r for r, f in fp.items() for p in f.Pads() if p.GetNetname() == "/CELL_P"}
     check(on_cell_p == {"J4", "F1"}, f"battery safety: nothing taps the cell before the fuse ({', '.join(sorted(on_cell_p))})")
     if "R13" in fp:

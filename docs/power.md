@@ -2,12 +2,12 @@
 
 ## Topology (per half)
 ```
-USB-C VBUS ─► CN3058E ──► BAT node ═ Q1 (reversed-cell P-FET) ═ F1 (PTC) ═ LiFePO4 10440 ═ Q2 (HY2112 cutoff) ═ GND
+USB-C VBUS ─► CN3058E ──► BAT node ═ Q1 (reversed-cell P-FET) ═ F1 (PTC) ═ LiFePO4 10440 ═ Q2 ═ Q4 (two cutoff stages) ═ GND
                  ▲ NTC       └─► CH592X VDD33 (direct, no LDO)
 ```
 - No LDO: LiFePO4 is 2.5–3.65 V, inside CH592 1.7–3.6 V (4.2 V abs max). Removes LDO quiescent current and lets the internal VBAT ADC channel read the cell (no divider pin).
 - Charger feeds the cell directly; chip sits on the same node.
-- No power switch: firmware shutdown mode (0.3 µA, wake on key) is "off". Off-drain ≈ 0.3 µA + trackpad suspend 0.4 µA + HY2112 3 µA (6 max) + CN3058E ≤3 µA reverse leak ≈ 7 µA = years. Suspend the trackpad first: left in LP it draws 25–48 µA.
+- No power switch: firmware shutdown mode (0.3 µA, wake on key) is "off". Off-drain ≈ 0.3 µA + trackpad suspend 0.4 µA + U3, U4 3 µA each (6 max) + U5 2 µA (3 max) + CN3058E ≤3 µA reverse leak ≈ 12 µA → ~2 years on a full cell; then the protection cuts off and draws ≤0.2 µA. Suspend the trackpad first: left in LP it draws 25–48 µA.
 
 ## Why LiFePO4, not LiPo
 LiPo 4.2 V > CH592 max → needs LDO → battery read needs an ADC divider pin (none left). LiFePO4 also far safer under hands. Cost: ~30% less energy per volume.
@@ -25,28 +25,32 @@ LiPo 4.2 V > CH592 max → needs LDO → battery read needs an ADC divider pin (
 Solder wires to the welded tabs only, fast, with a hot iron; never to the can (heat can damage the cell or make it vent). Never short the tabs or wires: nothing protects the stretch in front of F1/Q2. Swapping a cell = desolder.
 
 ## Protection (bare cell, on the PCB)
-Safety outranks cost and part count here (user decision 2026-12-23, reverses the same-day removal of the protection IC). `check_layout.py` fails if any of this wiring changes.
+Safety outranks cost and part count here, and nothing may depend on the user or on firmware (user decisions 2026-12-23/24). Every cutoff is hardware, and any ONE failed part leaves a working cutoff. `check_layout.py` fails if any of this wiring changes.
 ```
-cell + ─ J4.1 ─ F1 ─ VCELL ─ Q1 ─ BAT
-cell − ─ J4.2 (CELL_N, NOT GND) ─ Q2 (two FETs) ─ GND
-                U3 watches the cell and drives Q2; Q3 + R9 + R10 drive Q1
+cell + ─ F2 (at the tab) ─ J4.1 ─ F1 ─ VCELL ─ Q1 ─ BAT
+cell − ─ J4.2 (CELL_N, NOT GND) ─ Q2 ─ CELL_M ─ Q4 ─ GND
+           U3 (HY2112-AB) drives Q2, U4 (FH2112CB) drives Q4; both powered straight from the cell (R6/C8, R15/C9)
+           U5 (2.4 V detector) ─ Q3 ─ gate of Q1
 ```
-| Fault | Layer 1 | Layer 2 |
-|---|---|---|
-| Overcharge | CN3058E CV 3.6 V (3.55–3.65) | U3 HY2112-AB cuts off at 3.75 V ±25 mV, independent of the charger |
-| Over-discharge | firmware shutdown at ~2.9 V (not written yet) | U3 cuts off at 2.10 V, then draws ≤0.1 µA |
-| Short / overcurrent behind J4 | U3: 100 mV across Q2 ≈ 2 A in 12 ms, hard short in 0.3 ms | F1 PTC 0805, 200 mA hold / 500 mA trip |
-| Charging too cold / hot | CN3058E TEMP window: ~5–45 °C | – |
-| Cell reversed | Q1 off, with or without USB | meter check before soldering (`pcb.md` § Hand assembly) |
-| Dead cell (~0 V) | Q3 stays off → never fast-charged (simulated: 27 µA) | replace, don't recharge |
+| Fault | 1st cutoff | 2nd | 3rd |
+|---|---|---|---|
+| Overcharge | CN3058E CV 3.6 V (3.55–3.65) | U3 + Q2 at 3.75 V ±25 mV | U4 + Q4 at 3.75 V ±25 mV |
+| Over-discharge | U3 + Q2 at 2.10 V ±50 mV | U4 + Q4 at 2.10 V ±50 mV | firmware ~2.9 V, a bonus on top (not written yet) |
+| Short / overcurrent behind J4 | U3: 100 mV across Q2 + Q4 ≈ 1 A in 12 ms, hard short in 0.3 ms | U4: 200 mV, 12 ms / 0.4 ms | F1 PTC, 200 mA hold / 500 mA trip |
+| Charging too cold / hot | CN3058E TEMP window ~5–45 °C | – | – |
+| Cell reversed | Q1 off, with or without USB | – | – |
+| Cell run down below ~1.8 V | U5 keeps Q1 off: no charge current (≤0.3 mA through R10) | – | – |
 
-- **U3 HY2112-AB** (SOT-23-6) + **Q2 FS8205A** (dual N-FET, ~50 mΩ), R6 = R7 = 470 Ω, C8 = 100 nF (datasheet ranges 100–470 Ω, 300 Ω–2 kΩ, 0.01–1 µF). Variant HB (3.65 / 2.50 V) would fit better, not in JLC stock (2026-12-23); BB/CB only have higher current limits.
-- After a U3 trip (or on first connection) the output may stay off until USB is plugged in once.
-- CELL_P shorting to GND is seen by U3, even in front of F1. Only a direct + to − short at the cell, wires or J4 is not covered: insulate all of it (`pcb.md` § Hand assembly). The two tracks run with a ground strip between them. Never tie CELL_N to GND (probe clips included): that bypasses U3.
-- **Reversed-cell gate.** Q1 used to have its gate on GND: with USB in, the charger's 3.6 V turned it on and pushed the trickle current through a reversed cell. Now Q3 (AO3400A, gate on VCELL) pulls Q1's gate low only while the cell is the right way round; otherwise R9 (100 k) holds it at VBUS = off. R10 (100 k, BAT → VCELL) lifts VCELL after a U3 trip, or USB could not revive the cell. On battery VBUS is dead, so it costs nothing. ngspice, 9 cases: 0 mA from the charger into a reversed cell (cell first or USB first); normal and tripped cells charge.
-- A reversed cell still drains itself through U3's input (~5 mA, R6): take it off soon and discard it if it fell below 2 V.
+- **Two stages, two makers** (HYCON, XIN FEI HONG): same DW01 pinout and thresholds, no shared defect. R6 = R7 = R15 = R16 = 470 Ω, C8 = C9 = 100 nF (inside both datasheets' ranges). FETs: 2× FS8205A in series, ~100 mΩ total. Both chips have VSS on CELL_N, so a trip of one never cuts the other's supply and USB wakes both.
+- After a trip (or on first connection) the output may stay off until USB is plugged in once. Nothing else is asked of a user.
+- **Dead-cell lockout.** U5 (LN61CN24, 2.4 V open drain) holds Q3 off while VCELL is low, so Q1 stays off. With USB in, VCELL sits ~0.7 V above a tripped cell (two FET body diodes), so cells below 1.7–2.0 V (part tolerances) stay locked out. If only one stage tripped, VCELL sits one diode (~0.35 V) above the cell: a cell at ~2.1 V wakes at once, or with worst-case tolerances after some hours on USB (R10 lifts it; the half runs from USB meanwhile). R10 still leaks ≤0.3 mA (C/1000) into a dead cell: an undamaged one can creep back over hours or days, one with an internal leak above that never does. R17 5.1 k protects U5 from a reversed cell (must stay <10 k), R18 100 k = pull-up.
+- **Reversed cell.** Q3 (AO3400A) pulls Q1's gate low only with a good cell; otherwise R9 (100 k) holds it at VBUS = off. (Gate on GND, as before 2026-12-23, let the charger switch Q1 on.) R10 (10 k, BAT → VCELL) lifts VCELL after a trip, against the pull-downs inside U3/U4 (value not in the datasheets; designed for down to 100 k each). A reversed cell still drains itself through U3/U4's inputs (~10 mA): the board stays dead, remove the cell.
+- **Simulated** (ngspice, 75 runs, behavioral models of the chips): normal charge; wake after a trip of one or both stages; 0–2.3 V cells; reversed cell before and after USB; charger failed to 5 V with only U3, only U4, or a shorted Q2; over-discharge with either stage dead. No single failure passed current into or out of the cell. Real chips: `verification.md` #15, #17, #19.
+- **F2**, 1 A axial fuse (Littelfuse 251, melting I²t 0.256 A²s) in the + wire, soldered ≤5 mm from the cell's + tab, in heat-shrink: covers a direct + to − short of the wires or J4, which no board part can see. The stages and F1 act first on every other fault. One-shot: blown = find the short, replace the whole cell pigtail. Left uncovered: the few mm between tab and F2, so insulate them.
+- CELL_P shorting to GND is seen by both stages, even in front of F1. The two tracks run with a ground strip between them; J4 has 0.5 mm clearance to everything. Never tie CELL_N or CELL_M to GND (probe clips included): that bypasses a stage or both.
+- The frame is open below: a printed plate covers J4's joints, a rib on the lid separates them (`mechanical.md`). The protection parts themselves are coated (`pcb.md` § Hand assembly), so metal or a spill can't bridge CELL_N to GND.
 
-**Not covered, no circuit can:** a cell with an internal defect, crushed, punctured or overheated by the iron; shorts at the cell itself. Also: no charge timer (don't leave it charging unattended for days); R13 reads the board edge 3 mm from the cell, not the can; R13 or TEMP shorted to GND disables the temperature window (open = no charge, safe). LiFePO4 makes a fire unlikely, not impossible.
+**Not covered, no board circuit can:** a cell with an internal defect, crushed, punctured or overheated by the iron; a short between the tab and F2. The lid opens by hand on purpose (serviceable, user decision 2026-12-24), so nothing bare may be reachable inside (`production.md`). Also: no charge timer (the charger does stop at C/10); R13 reads the board edge 3 mm from the cell, not the can; R13 or TEMP shorted to GND disables the temperature window (open = no charge, safe). LiFePO4 makes a fire unlikely, not impossible.
 
 Battery %: LiFePO4 is flat ~3.2–3.3 V most of its range → voltage only gives a reliable low-battery warning. Percent = firmware charge estimate from activity. Full-charge reset point without a CHRG pin: USB present and VBAT ≥ ~3.5 V (CV phase; CN3058E CV can be as low as 3.55 V) → mark 100%. (A CHRG status pin was considered for the 2 spare left pins; user chose 2 extra keys.)
 
@@ -69,7 +73,7 @@ Inputs: datasheet RX 3.5 mA, sleep ~2 µA, wake = HSE start 80–500 µs (typ 20
 | Idle connected (peripheral latency, RF windows every 100 ms) | ~23 µA | few µA + trackpad LP |
 | Trackpad tracking (10 ms) | ~2.73 mA (IQS572) | ~2.73 mA (IQS572) + ~0.2 mA radio |
 | Trackpad resting (LP) | ~25 µA (160 ms) | ~48 µA (80 ms) |
-| Off (shutdown) | ~7 µA | ~7 µA |
+| Off (shutdown) | ~12 µA | ~12 µA |
 
 No-crystal (LSI) penalty on left: +3–6 µA idle typical, +10–15 µA worst-case drift, +~1 µA calibration (crystal itself would cost +0.2 µA).
 

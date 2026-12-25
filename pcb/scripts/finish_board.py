@@ -32,13 +32,14 @@ USB_FENCE = [(-1.5 + s * dx, y) for s in (-1, 1) for dx, y in ((3.25, 44.8), (4.
 # text, x, y, layer, size, rotation. Battery polarity, debug holes, boot key: the rest of the silk is art (pcb/silk/art.svg).
 SILK = [
     ("+", -6.6, 8.9, "F", 1.5, 0), ("-", -6.6, 13.1, "F", 1.5, 0),
+    ("LiFePO4 3.2V", -1.3, 9.1, "F", 0.8, 0), ("LiFePO4 3.2V", -1.3, 9.1, "B", 0.8, 0),
     ("+", -6.6, 8.9, "B", 1.5, 0), ("-", -6.6, 13.1, "B", 1.5, 0),
     ("BOOT", 58.1, -17.2, "F", 1.0, -10), ("BOOT", 58.1, -17.2, "B", 1.0, -10),
     *[(s, x, y, side, 1.0, 0) for side in "FB" for s, x, y in
       (("3V3", 81.2, 33.0), ("GND", 86.9, 31.4), ("CLK", 81.2, 27.2), ("DIO", 86.9, 28.86))],
 ]
 # part refs moved off neighbouring pads (ergogen mm)
-REFS = {"F1": (16.5, 0.4), "U3": (18.55, -7.5), "C8": (12.65, -5.0), "R6": (15.45, -6.75), "Q3": (27.75, -7.45), "R13": (-7.2, 16.8), "SW16": (43.0, -4.35), "SW3": (0, 42.15), "R5": (86.1, 15.6), "Y1": (87.2, 49.4)}
+REFS = {"SW1": (0, 10.7), "F1": (16.5, 0.4), "Q1": (25.3, -1.45), "U3": (18.55, -7.5), "C8": (12.65, -5.0), "R6": (15.45, -6.75), "Q3": (27.75, -7.45), "R13": (-7.2, 16.8), "SW16": (43.0, -4.35), "SW3": (0, 42.15), "R5": (86.1, 15.6), "Y1": (87.2, 49.4)}
 
 def xy(p):  # KiCad position -> ergogen mm
     return pcbnew.ToMM(p.x) - ORIGIN[0], ORIGIN[1] - pcbnew.ToMM(p.y)
@@ -135,6 +136,8 @@ def main():
     for p in b.FindFootprintByReference("U1").Pads():   # exposed pad = the chip's only ground (RF return too): four wide spokes
         if p.GetNumber() == "33":
             p.SetLocalThermalSpokeWidthOverride(pcbnew.FromMM(1.0))
+    for p in b.FindFootprintByReference("J4").Pads():      # hand-soldered cell wires: a bridge to ground here would bypass the protection
+        p.SetLocalClearance(pcbnew.FromMM(0.5))
     filler = pcbnew.ZONE_FILLER(b)
     # islands must survive the first fill: they are what the vias rescue
     for z in zones.values():

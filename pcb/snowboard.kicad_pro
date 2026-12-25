@@ -566,6 +566,10 @@
         "pattern": "/CELL_N"
       },
       {
+        "netclass": "Power",
+        "pattern": "/CELL_M"
+      },
+      {
         "netclass": "GND",
         "pattern": "GND"
       }

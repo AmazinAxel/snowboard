@@ -59,6 +59,7 @@ PIN_TYPES = {
     "snowboard:CN3058E": lambda num, name: {
         "VIN": "power_in", "GND": "power_in", "EP": "power_in", "BAT": "power_out",
         "~{DONE}": "open_collector", "~{CHRG}": "open_collector"}.get(name, "input"),
+    "snowboard:LN61CN24": lambda num, name: {"OUT": "open_collector", "GND": "power_in"}.get(name, "passive"),
     "Battery_Management:DW01A": lambda num, name: "passive",   # supply comes through R6 and the cell, no power-output pin
     "snowboard:X322532MOB4SI": lambda num, name: "passive",
     "snowboard:FPC-05FB-6PH20": lambda num, name: "passive",
@@ -110,7 +111,9 @@ BLOCKS = [
     ("Charge temperature window", 305, 190, 405, 245),
     ("Trackpad ZIF (both halves)", 340, 85, 405, 150),
     ("Mounting", 340, 153, 405, 185),
-    ("SWD debug holes (WCH-LinkE), no part", 15, 248, 130, 285),
+    ("SWD holes (WCH-LinkE), no part", 15, 248, 75, 285),
+    ("Second, independent protection stage (power.md)", 80, 248, 215, 285),
+    ("Dead-cell lockout (drives Q3)", 220, 248, 300, 285),
     ("Keys: direct pin, GPIO -> switch -> GND (MCU pull-up).", 15, 125, 335, 185),
 ]
 
@@ -159,24 +162,38 @@ parts = [
     ("U3", "Battery_Management:DW01A", "HY2112-AB", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C168763", "LR", 85, 215,  # same pinout as DW01A
         {"1": "FET_OD", "2": "PROT_CS", "3": "FET_OC", "4": None, "5": "PROT_VDD", "6": "CELL_N"}),
     ("Q2", "snowboard:FS8205A", "FS8205A", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C2830320", "LR", 125, 215,
-        {"1": "CELL_N", "2": "FET_D", "3": "GND", "4": "FET_OC", "5": "FET_D", "6": "FET_OD"}),
+        {"1": "CELL_N", "2": "FET_D", "3": "CELL_M", "4": "FET_OC", "5": "FET_D", "6": "FET_OD"}),
     ("R6", "Device:R", "470", FP_R, "C23179", "LR", 155, 215, {"1": "VCELL", "2": "PROT_VDD"}),
     ("R7", "Device:R", "470", FP_R, "C23179", "LR", 175, 215, {"1": "GND", "2": "PROT_CS"}),
     ("C8", "Device:C", "100nF", FP_C, "C14663", "LR", 195, 215, {"1": "PROT_VDD", "2": "CELL_N"}),
-    # Reverse-polarity FET: drain = cell, source = BAT. Gate low (on) only while Q3 sees a positive cell; with a reversed cell R9
+    # Second stage in series: other maker's chip, own FET pair, own supply filter. Both chips sit straight on the cell (VSS = CELL_N), so a
+    # trip of one never cuts the other's supply and USB can wake both. Any one failed part leaves the other stage working.
+    ("U4", "Battery_Management:DW01A", "FH2112CB", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C2929063", "LR", 112, 265,
+        {"1": "FET2_OD", "2": "PROT2_CS", "3": "FET2_OC", "4": None, "5": "PROT2_VDD", "6": "CELL_N"}),
+    ("Q4", "snowboard:FS8205A", "FS8205A", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C2830320", "LR", 148, 265,
+        {"1": "CELL_M", "2": "FET2_D", "3": "GND", "4": "FET2_OC", "5": "FET2_D", "6": "FET2_OD"}),
+    ("R15", "Device:R", "470", FP_R, "C23179", "LR", 172, 265, {"1": "VCELL", "2": "PROT2_VDD"}),
+    ("R16", "Device:R", "470", FP_R, "C23179", "LR", 186, 265, {"1": "GND", "2": "PROT2_CS"}),
+    ("C9", "Device:C", "100nF", FP_C, "C14663", "LR", 200, 265, {"1": "PROT2_VDD", "2": "CELL_N"}),
+    # Dead-cell lockout: open-drain 2.4 V detector holds Q3 off, so a cell under ~2 V never gets charge current through Q1
+    ("U5", "snowboard:LN61CN24", "LN61CN2402", "Package_TO_SOT_SMD:SOT-23", "C141418", "LR", 243, 265, {"1": "DET_OUT", "2": "GND", "3": "DET_VIN"}),
+    ("R17", "Device:R", "5.1k", FP_R, "C23186", "LR", 265, 265, {"1": "VCELL", "2": "DET_VIN"}),   # limits current with a reversed cell; < 10k
+    ("C10", "Device:C", "100nF", FP_C, "C14663", "LR", 277, 265, {"1": "DET_VIN", "2": "GND"}),
+    ("R18", "Device:R", "100k", FP_R, "C25803", "LR", 289, 265, {"1": "VCELL", "2": "DET_OUT"}),
+    # Reverse-polarity FET: drain = cell, source = BAT. Gate low (on) only while Q3 sees a good cell; with a reversed or dead cell R9
     # holds it at VBUS, so the charger can't switch it on. R10 lifts VCELL after a U3 trip, else Q3 stays off and USB can't revive it.
     # On battery VBUS is dead: R9 costs nothing.
     ("Q1", "Transistor_FET:TP0610T", "HL2305", "Package_TO_SOT_SMD:SOT-23", "C28646261", "LR", 257, 105, {"1": "Q1_GATE", "2": "BAT", "3": "VCELL"}),
-    ("Q3", "Transistor_FET:Q_NMOS_GSD", "AO3400A", "Package_TO_SOT_SMD:SOT-23", "C20917", "LR", 235, 215, {"1": "VCELL", "2": "GND", "3": "Q1_GATE"}),
+    ("Q3", "Transistor_FET:Q_NMOS_GSD", "AO3400A", "Package_TO_SOT_SMD:SOT-23", "C20917", "LR", 235, 215, {"1": "DET_OUT", "2": "GND", "3": "Q1_GATE"}),
     ("R9", "Device:R", "100k", FP_R, "C25803", "LR", 262, 215, {"1": "Q1_GATE", "2": "VBUS"}),
-    ("R10", "Device:R", "100k", FP_R, "C25803", "LR", 284, 215, {"1": "VCELL", "2": "BAT"}),
+    ("R10", "Device:R", "10k", FP_R, "C25804", "LR", 284, 215, {"1": "VCELL", "2": "BAT"}),
     # Trackpad (both halves, trackpad.md v1.06 pinout)
     ("J3", "Connector_Generic:Conn_01x08", "TPS43 ZIF", "snowboard:FPC-SMD_6P-P0.50_FPC-05FB-6PH20", "C2856827", "LR", 360, 118,
         {"1": "TP_RDY", "2": "TP_NRST", "3": "GND", "4": "BAT", "5": "TP_SCL", "6": "TP_SDA", "7": None, "8": None}),
     ("R4", "Device:R", "5.1k", FP_R, "C23186", "LR", 382, 118, {"1": "BAT", "2": "TP_SCL"}),
     ("R5", "Device:R", "5.1k", FP_R, "C23186", "LR", 397, 118, {"1": "BAT", "2": "TP_SDA"}),
     # WCH-LinkE: bare plated holes, shares PB14/PB15 with the trackpad I2C (mcu.md)
-    ("J2", "Connector_Generic:Conn_01x04", "SWD: 3V3 GND CLK DIO", "snowboard:SWD_Holes_2x02_P2.54", "", "LR", 70, 267,
+    ("J2", "Connector_Generic:Conn_01x04", "SWD: 3V3 GND CLK DIO", "snowboard:SWD_Holes_2x02_P2.54", "", "LR", 55, 267,
         {"1": "BAT", "2": "GND", "3": "TP_SCL", "4": "TP_SDA"}),
     # Power flags
     ("#FLG1", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 285, 105, {"1": "GND"}),
@@ -254,11 +271,11 @@ def main():
         rx, ry, vx, vy = (X + 2.54, Y - 1.27, X + 2.54, Y + 1.27) if passive else (X, top, X, bot)
         if lib_id == "snowboard:CH592X_C42442063":
             ry, vy = Y - 24, Y - 26.5
-        elif lib_id == "snowboard:FS8205A":
+        elif lib_id in ("snowboard:FS8205A", "snowboard:LN61CN24"):
             ry, vy = Y - 7.62, Y + 7.62
         elif lib_id.startswith("Transistor_FET:"):
             rx, ry, vx, vy = X + 6.35, Y - 1.27, X + 6.35, Y + 1.27
-        elif ref == "U3":               # net labels occupy the space below
+        elif lib_id == "Battery_Management:DW01A":               # net labels occupy the space below
             ry, vy = top - 5.08, top - 2.54
         left = passive or lib_id.startswith("Transistor_FET:")
         fields = [

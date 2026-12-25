@@ -33,7 +33,7 @@
 - Cirque: https://www.cirque.com/gen2gen3-asic-details
 
 ## Power
-- CN3058E datasheet: https://pcbparts.dev/mcp/datasheet/C112011 · HY2112: https://pcbparts.dev/mcp/datasheet/C168763 · FS8205A: https://pcbparts.dev/mcp/datasheet/C2830320 · HL2305: https://pcbparts.dev/mcp/datasheet/C28646261 · AO3400A: https://pcbparts.dev/mcp/datasheet/C20917 · NTC: https://pcbparts.dev/mcp/datasheet/C279936 (ME4075, replaced: C558564)
+- CN3058E datasheet: https://pcbparts.dev/mcp/datasheet/C112011 · HY2112: https://pcbparts.dev/mcp/datasheet/C168763 · FS8205A: https://pcbparts.dev/mcp/datasheet/C2830320 · FH2112: https://pcbparts.dev/mcp/datasheet/C2929063 · LN61C: https://pcbparts.dev/mcp/datasheet/C141418 · HL2305: https://pcbparts.dev/mcp/datasheet/C28646261 · AO3400A: https://pcbparts.dev/mcp/datasheet/C20917 · NTC: https://pcbparts.dev/mcp/datasheet/C279936 (ME4075, replaced: C558564)
 - Tabbed 10440 cell: AliExpress listing "10440 LiFePO4 Battery 3.2V 350mAh AAA with Solder Tabs" (no datasheet)
 - LTOPOW: https://lithium-lifepo4-battery.com/polymer-lifepo4-battery/
 - Benergy 300 mAh: https://www.benergytech.com/3-2V-300mAH-Lifepo4-Battery-Pouch-Cell-pd534931398.html

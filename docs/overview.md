@@ -21,7 +21,7 @@ v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: 
 | Host link | BLE HID from left half; USB HID wired fallback on left | `radio.md` |
 | Split link | WCH 2.4G RF_PHY (inside BLE lib), left listens in windows after BLE events, AES-128-CCM | `radio.md`, `security.md` |
 | Clock | No 32 kHz crystal on either half (internal LSI); 32 MHz HSE crystal required | `radio.md` |
-| Power | LiFePO4 10440 cell direct to VDD (no LDO), HY2112 protection IC + FET pair, PTC fuse, reversed-cell FET that also holds with USB in, CN3058E linear charger with NTC temperature window from USB-C VBUS | `power.md` |
+| Power | LiFePO4 10440 cell direct to VDD (no LDO), two independent protection stages (HY2112 + FH2112, own FET pairs), PTC fuse, reversed- and dead-cell lockout that also holds with USB in, CN3058E linear charger with NTC temperature window from USB-C VBUS | `power.md` |
 | Off switch | None. Firmware shutdown (0.3 µA) | `power.md` |
 | Trackpad | Azoteq TPS43-201A-S (IQS572), I2C + RDY, one per half (right: pointer; left: scroll/gestures/volume) | `trackpad.md` |
 | Switches | Kailh Choc v1 (Ambients silent), Choc v1 hotswap sockets, 17.5×17 mm pitch, Cheapino-derived stagger + thumb arc | `mechanical.md` |
@@ -31,7 +31,7 @@ v1 rejected batteries/BT for weight, charging hassle, latency. v2 accepts them: 
 | CAD | KiCad (project in `pcb/`) | `pcb.md` |
 
 ## Layout
-Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10°/−23° thumb arc, shifted inward to fit 100×100 PCB) + TPS43 beside the inner column (between the halves), overhanging the inner PCB edge. Battery along the outer edge, opposite the trackpad. Former left-only 3-key block removed (unwanted). Coordinates: `pcb.md` § Key geometry.
+Per half: 3×5 grid + 3 thumbs = 18 (Cheapino-style: column stagger + 0°/−10°/−23° thumb arc, shifted inward to fit 100×100 PCB) + TPS43 behind the inner thumb key, turned 23° to match it (between the halves), overhanging the inner PCB edge. Battery along the outer edge, opposite the trackpad. Former left-only 3-key block removed (unwanted). Coordinates: `pcb.md` § Key geometry.
 
 ## Repo (v2 paths; v1 paths `conifer/`, `kicad/`, `cad/*.stl`, `jlcpcb/` untouched)
 | Path | What |
