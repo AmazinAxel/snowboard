@@ -26,6 +26,8 @@ SAFETY = [("J4", "1", "CELL_P"), ("J4", "2", "CELL_N"), ("F1", "1", "CELL_P"), (
           ("U5", "1", "DET_OUT"), ("U5", "2", "GND"), ("U5", "3", "DET_VIN"), ("R18", "1", "VCELL"), ("R18", "2", "DET_OUT"),
           ("R7", "1", "GND"), ("R16", "1", "GND"),
           ("Q1", "1", "Q1_GATE"), ("Q1", "2", "BAT"), ("Q1", "3", "VCELL"), ("Q3", "1", "DET_OUT"), ("Q3", "2", "GND"), ("Q3", "3", "Q1_GATE"),
+          ("U6", "1", "USB_DN"), ("U6", "6", "USB_DN"), ("U6", "3", "USB_DP"), ("U6", "4", "USB_DP"), ("U6", "2", "GND"), ("U6", "5", "VBUS"),
+          ("TP1", "1", "GND"), ("TP2", "1", "CELL_M"), ("TP3", "1", "CELL_N"), ("TP4", "1", "VCELL"), ("TP5", "1", "BAT"), ("TP6", "1", "VBUS"),
           ("U2", "1", "TEMP"), ("R13", "1", "TEMP"), ("R13", "2", "GND")]
 EDGE_MM = 1.5          # USB-C mid-mount at board edge
 
@@ -72,9 +74,11 @@ def main():
         got = {p.GetNetname().lstrip("/") for p in fp[r].Pads() if p.GetNumber() == pad} if r in fp else set()
         check(got == {net}, f"battery safety: {r}.{pad} on {net} (is {', '.join(got) or 'missing'})")
     on_cell_n = {r for r, f in fp.items() for p in f.Pads() if p.GetNetname() == "/CELL_N"}
-    check(on_cell_n == {"J4", "Q2", "U3", "C8", "U4", "C9"}, f"battery safety: nothing else on CELL_N ({', '.join(sorted(on_cell_n))})")
+    check(on_cell_n == {"J4", "Q2", "U3", "C8", "U4", "C9", "TP3"}, f"battery safety: nothing else on CELL_N ({', '.join(sorted(on_cell_n))})")
     on_cell_m = {r for r, f in fp.items() for p in f.Pads() if p.GetNetname() == "/CELL_M"}
-    check(on_cell_m == {"Q2", "Q4"}, f"battery safety: nothing bypasses either stage at CELL_M ({', '.join(sorted(on_cell_m))})")
+    check(on_cell_m == {"Q2", "Q4", "TP2"}, f"battery safety: nothing bypasses either stage at CELL_M ({', '.join(sorted(on_cell_m))})")
+    bare = [mm((p.GetPosition() - fp["TP3"].GetPosition()).EuclideanNorm()) for f in fp.values() for p in f.Pads() if p.GetNetname() == "GND" and p.IsOnLayer(pcbnew.F_Mask)] if "TP3" in fp else [0]
+    check(min(bare) >= 3.0, f"battery safety: test pad TP3 (CELL_N) >= 3 mm from bare ground pads ({min(bare):.1f})")
     on_cell_p = {r for r, f in fp.items() for p in f.Pads() if p.GetNetname() == "/CELL_P"}
     check(on_cell_p == {"J4", "F1"}, f"battery safety: nothing taps the cell before the fuse ({', '.join(sorted(on_cell_p))})")
     if "R13" in fp:

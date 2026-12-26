@@ -114,6 +114,7 @@ BLOCKS = [
     ("SWD holes (WCH-LinkE), no part", 15, 248, 75, 285),
     ("Second, independent protection stage (power.md)", 80, 248, 215, 285),
     ("Dead-cell lockout (drives Q3)", 220, 248, 300, 285),
+    ("Test pads, bare copper (verification.md)", 305, 248, 405, 285),
     ("Keys: direct pin, GPIO -> switch -> GND (MCU pull-up).", 15, 125, 335, 185),
 ]
 
@@ -139,6 +140,9 @@ parts = [
          "A8": None, "B8": None}),
     ("R2", "Device:R", "5.1k", FP_R, "C23186", "LR", 280, 50, {"1": "CC1", "2": "GND"}),
     ("R3", "Device:R", "5.1k", FP_R, "C23186", "LR", 295, 50, {"1": "CC2", "2": "GND"}),
+    # ESD array across D+, D- and VBUS, tracks run through it (USBLC6-2SC6 = same pinout as the 2P6 symbol; the stock 2SC6 symbol only "extends" it)
+    ("U6", "Power_Protection:USBLC6-2P6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6_Handsoldering", "C2827654", "LR", 262, 68,
+        {"1": "USB_DN", "2": "GND", "3": "USB_DP", "4": "USB_DP", "5": "VBUS", "6": "USB_DN"}),
     # Charger (power.md)
     # CN3058E: I = 1218 V / RISET; R1 + R8 = 2x 5.1k in series = 10.2k -> ~119 mA. FB on BAT = 3.6 V CV. TEMP = NTC window, never GND (disables it)
     ("U2", "snowboard:CN3058E", "CN3058E", "snowboard:SOIC-8_L4.9-W3.9-P1.27-LS6.0-BL-EP3.3_HandSolder", "C112011", "LR", 345, 50,
@@ -148,7 +152,7 @@ parts = [
     # Temperature window (power.md): charges at ~5..45 C only. R13 = NTC at the board edge, facing the cell. Open NTC = no charge
     ("R11", "Device:R", "5.1k", FP_R, "C23186", "LR", 325, 215, {"1": "VBUS", "2": "TEMP"}),
     ("R12", "Device:R", "100k", FP_R, "C25803", "LR", 350, 215, {"1": "TEMP", "2": "GND"}),
-    ("R13", "Device:Thermistor_NTC", "10k B3950 1%", FP_R, "C279936", "LR", 375, 215, {"1": "TEMP", "2": "GND"}),
+    ("R13", "Device:Thermistor_NTC", "10k B3950 1%", FP_R, "C52155406", "LR", 375, 215, {"1": "TEMP", "2": "GND"}),
     # C4 + R14 damp the ring of cable + ceramic cap at USB plug-in: VIN abs max is 6.5 V (power.md). Never 0 ohm
     ("C4", "Device:C", "4.7uF", FP_C, "C380325", "LR", 395, 50, {"1": "VBUS", "2": "VBUS_RC"}),
     ("R14", "Device:R", "1.5", FP_R, "C22769", "LR", 370, 70, {"1": "VBUS_RC", "2": "GND"}),
@@ -195,6 +199,9 @@ parts = [
     # WCH-LinkE: bare plated holes, shares PB14/PB15 with the trackpad I2C (mcu.md)
     ("J2", "Connector_Generic:Conn_01x04", "SWD: 3V3 GND CLK DIO", "snowboard:SWD_Holes_2x02_P2.54", "", "LR", 55, 267,
         {"1": "BAT", "2": "GND", "3": "TP_SCL", "4": "TP_SDA"}),
+    # Bare pads for the bench tests (verification.md #15, #17, #19, #21): no slipping between chip pins. CELL_N stays clear of GND and of the bare-metal art (= GND)
+    *[(f"TP{i+1}", "Connector:TestPoint", n, "TestPoint:TestPoint_Pad_D1.5mm", "", "", 315 + i * 16, 270, {"1": n})
+      for i, n in enumerate(("GND", "CELL_M", "CELL_N", "VCELL", "BAT", "VBUS"))],
     # Power flags
     ("#FLG1", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 285, 105, {"1": "GND"}),
     ("#FLG2", "power:PWR_FLAG", "PWR_FLAG", "", "", "", 300, 105, {"1": "VBUS"}),
@@ -288,7 +295,7 @@ def main():
             fields.append(prop("LCSC", lcsc, X, Y, hide=True))
         if pop:
             fields.append(prop("Populate", pop, X + 2.54, Y + 7.62, hide=pop in ("LR", "DNP")))
-        no_part = ref.startswith(("AE", "H", "J2", "J4")) or pop == "DNP"  # copper antenna, holes, debug + wire pads, empty pads: no BOM line
+        no_part = ref.startswith(("AE", "H", "J2", "J4", "TP")) or pop == "DNP"  # copper antenna, holes, debug + wire pads, empty pads: no BOM line
         out.append(symbol(ref, lib_id, X, Y, 0, fields, pins, root, in_bom=not (is_power or no_part), on_board=not is_power))
         for pn, _name, px, py, ang, _node in pins:
             x, y = X + px, Y - py

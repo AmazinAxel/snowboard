@@ -32,14 +32,59 @@ USB_FENCE = [(-1.5 + s * dx, y) for s in (-1, 1) for dx, y in ((3.25, 44.8), (4.
 # text, x, y, layer, size, rotation. Battery polarity, debug holes, boot key: the rest of the silk is art (pcb/silk/art.svg).
 SILK = [
     ("+", -6.6, 8.9, "F", 1.5, 0), ("-", -6.6, 13.1, "F", 1.5, 0),
-    ("LiFePO4 3.2V", -1.3, 9.1, "F", 0.8, 0), ("LiFePO4 3.2V", -1.3, 9.1, "B", 0.8, 0),
+    ("LiFePO4 3.2V", -1.3, 11.0, "F", 0.8, 0), ("LiFePO4 3.2V", -1.3, 11.0, "B", 0.8, 0),   # between + and -
     ("+", -6.6, 8.9, "B", 1.5, 0), ("-", -6.6, 13.1, "B", 1.5, 0),
-    ("BOOT", 58.1, -17.2, "F", 1.0, -10), ("BOOT", 58.1, -17.2, "B", 1.0, -10),
-    *[(s, x, y, side, 1.0, 0) for side in "FB" for s, x, y in
+    ("BOOT", 57.5, -17.0, "F", 1.0, -10), ("BOOT", 57.5, -17.0, "B", 1.0, -10),
+    # test pads. CM = CELL_M (between the stages), C- = CELL_N (cell minus, NOT ground), C+ = VCELL (cell plus behind F1)
+    *[(s, x, y, "F", 0.8, 0) for s, x, y in
+      (("GND", 50.15, 0.7), ("CM", 49.75, -4.9), ("C-", 56.5, -0.45), ("C+", 54.0, -4.15), ("BAT", 46.2, 0.7), ("VBUS", -7.9, 42.5))],
+    *[(s, x + (0.4 if side == "B" and x < 82 else 0), y, side, 1.0, 0) for side in "FB" for s, x, y in   # back: clear of SW14's socket pad
       (("3V3", 81.2, 33.0), ("GND", 86.9, 31.4), ("CLK", 81.2, 27.2), ("DIO", 86.9, 28.86))],
 ]
 # part refs moved off neighbouring pads (ergogen mm)
-REFS = {"SW1": (0, 10.7), "F1": (16.5, 0.4), "Q1": (25.3, -1.45), "U3": (18.55, -7.5), "C8": (12.65, -5.0), "R6": (15.45, -6.75), "Q3": (27.75, -7.45), "R13": (-7.2, 16.8), "SW16": (43.0, -4.35), "SW3": (0, 42.15), "R5": (86.1, 15.6), "Y1": (87.2, 49.4)}
+REFS = {"SW1": (0, 8.9), "J1": (6.3, 48.6), "R2": (0.9, 42.29), "R3": (-3.9, 42.29), "U6": (5.4, 42.02), "F1": (16.5, 0.4), "Q1": (25.6, -1.6), "Q2": (23.4, -7.5), "SW17": (59.24, -10.84), "SW18": (78.56, -16.13), "U3": (18.55, -7.5), "C8": (12.65, -5.0), "R6": (15.45, -6.75), "Q3": (27.75, -7.45), "R13": (-7.15, 16.8), "SW16": (39.46, -9.65), "SW3": (0, 36.95), "R5": (83.52, 14.29), "Y1": (87.2, 49.4),
+        "C3": (85.9, 38.2), "C4": (34.57, 5.1), "C6": (78.6, 44.05), "C7": (74.1, 49.95), "C10": (75.0, -7.95), "J3": (80.9, 20.6), "Q4": (68.85, -6.3), "R7": (19.2, -2.55), "R8": (42.6, -3.93), "R9": (30.94, -5.0)}
+REF_ANGLE = {"C6": 0, "J3": 0}   # level, although the part is not
+U6_PIN1 = (5.05, 46.02)   # above the inner end of pad 1
+REF_SIZE = {"R13": 0.8, "Q1": 0.8, "U6": 0.8}   # tight spots
+
+def own_marks(b):
+    """footprint silk that the pads or the board edge would cut into scraps: follow the cleaned library, move U6's pin 1 mark off J1's leg"""
+    gone = []
+    for f in b.GetFootprints():
+        lines = [g for g in f.GraphicalItems() if g.GetClass() == "PCB_SHAPE" and g.IsOnLayer(pcbnew.F_SilkS)]
+        for g in lines:
+            if g.GetShape() == pcbnew.SHAPE_T_SEGMENT and (f.GetReference() == "J1" or
+                    f.GetReference() == "Y1" and g.GetStart().x == g.GetEnd().x and abs(abs(g.GetStart().x - f.GetPosition().x) - pcbnew.FromMM(2.03)) < 1000):
+                f.Remove(g); gone.append(g)
+            elif f.GetReference() == "U6" and g.GetShape() == pcbnew.SHAPE_T_POLY:
+                g.Move(mm(*U6_PIN1) - g.GetPolyShape().BBox().GetCenter())
+            elif f.GetReference() == "U6" and xy(g.GetStart())[1] > xy(f.GetPosition())[1] and min(xy(g.GetStart())[0], xy(g.GetEnd())[0]) < U6_PIN1[0]:
+                f.Remove(g); gone.append(g)   # left half of the top line, where the mark goes
+    return gone   # keep referenced: GC of removed items corrupts SWIG
+
+def labels(b):
+    """part refs and SILK texts to the positions above; also callable on its own on a finished board"""
+    for d in list(b.GetDrawings()):
+        if d.GetClass() == "PCB_TEXT" and d.GetText() in {t[0] for t in SILK}:   # keep hand-drawn silk
+            b.Delete(d)
+    for r, at in REFS.items():
+        b.FindFootprintByReference(r).Reference().SetPosition(mm(*at))
+    for f in b.GetFootprints():
+        if f.GetReference().startswith("TP") or f.GetReference() == "J4":   # named by net / polarity in SILK instead
+            f.Reference().SetVisible(False)
+    for r, a in REF_ANGLE.items():
+        b.FindFootprintByReference(r).Reference().SetTextAngleDegrees(a)
+    for r, size in REF_SIZE.items():
+        t = b.FindFootprintByReference(r).Reference()
+        t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size))); t.SetTextThickness(pcbnew.FromMM(size * 0.15))
+    b._own_marks = own_marks(b)
+    for s, x, y, side, size, rot in SILK:
+        t = pcbnew.PCB_TEXT(b)
+        t.SetText(s); t.SetLayer(pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS); t.SetMirrored(side == "B")
+        t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size))); t.SetTextThickness(pcbnew.FromMM(size * 0.15))
+        t.SetPosition(mm(x, y)); t.SetTextAngleDegrees(rot)
+        b.Add(t)
 
 def xy(p):  # KiCad position -> ergogen mm
     return pcbnew.ToMM(p.x) - ORIGIN[0], ORIGIN[1] - pcbnew.ToMM(p.y)
@@ -98,9 +143,6 @@ def main():
     for t in list(b.GetTracks()):
         if t.GetClass() == "PCB_VIA" and t.GetNetname() == "GND" and not t.IsLocked():
             b.Delete(t)
-    for d in list(b.GetDrawings()):
-        if d.GetClass() == "PCB_TEXT" and d.GetText() in {t[0] for t in SILK}:   # keep hand-drawn silk
-            b.Delete(d)
 
     outline = pcbnew.SHAPE_POLY_SET()
     b.GetBoardPolygonOutlines(outline, False)
@@ -256,14 +298,7 @@ def main():
     for f in b.GetFootprints():
         if f.GetReference()[0] in "A":
             f.Reference().SetLayer(pcbnew.F_Fab)
-    for r, at in REFS.items():
-        b.FindFootprintByReference(r).Reference().SetPosition(mm(*at))
-    for s, x, y, side, size, rot in SILK:
-        t = pcbnew.PCB_TEXT(b)
-        t.SetText(s); t.SetLayer(pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS); t.SetMirrored(side == "B")
-        t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size))); t.SetTextThickness(pcbnew.FromMM(size * 0.15))
-        t.SetPosition(mm(x, y)); t.SetTextAngleDegrees(rot)
-        b.Add(t)
+    labels(b)
     b.BuildConnectivity()
     filler.Fill(b.Zones())
     prune(b, zones, filler)

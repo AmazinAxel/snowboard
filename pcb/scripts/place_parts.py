@@ -35,6 +35,7 @@ PLACE = {
     "J1": (-1.5, 48.63, 180),
     "R2": (0.9, 43.6, 0),        # CC1  \ mirrored about J1's center line; VBUS passes between each one's pads
     "R3": (-3.9, 43.6, 180),     # CC2  /
+    "U6": (5.4, 44.4, 0),       # ESD array beside J1, clear of SW3's and SW6's bodies: the pair enters left, leaves right
     # Cell wires: outer edge, between the two lower pinky switches, right beside the battery bay (+ toward the user)
     "J4": (-8.85, 8.9, 90),
     # Power, in the gap below the ring/middle columns (docs/pcb.md, power.md):
@@ -72,6 +73,9 @@ PLACE = {
     "R12": (28.4, 3.2, 0),
     "R11": (30.85, 2.94, 90),
     "R13": (-8.4, 16.8, 90),
+    # test pads: free strip between the thumbs and the index column, right above the protection lanes, around the bare-metal blade; BAT at the charger, VBUS at J1
+    "TP1": (50.15, -0.9, 0), "TP2": (49.75, -3.4, 0), "TP3": (56.5, -2.4, 0), "TP4": (54.0, -2.6, 0),   # GND, CELL_M, CELL_N, VCELL
+    "TP5": (46.2, -0.9, 0), "TP6": (-7.0, 44.4, 0),                                                 # BAT, VBUS
     # M2 holes: heads clear every switch body
     "H1": (10.7, -5.6, 0), "H2": (53.5, 56.0, 0), "H3": (86.2, 3.0, 0), "H4": (48.6, -22.45, 0),
 }

@@ -19,3 +19,8 @@ export const total = (a: any[]) => Math.abs(a.reduce((s, r) => s + CL.Clipper.Ar
 export const poly = (pts: number[][]) => { const p = pts.map(([x, y]) => P(x, y)); return CL.Clipper.Area(p) < 0 ? p.reverse() : p; };
 export const rect = (x0: number, y0: number, x1: number, y1: number) => poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
 export const circle = (cx: number, cy: number, r: number, n = 180) => poly(Array.from({ length: n }, (_, i) => [cx + r * Math.cos(2 * Math.PI * i / n), cy + r * Math.sin(2 * Math.PI * i / n)]));
+
+// the two line weights of the art, mm: ground and ridge lines; outlines around holes, metal, mountains, house. (cabin.ts draws its joints at 0.2)
+export const LINE = 0.45, FINE = 0.27;
+export const stroke = (pts: Pt[], w: number) => { const co = new CL.ClipperOffset(8, 0.25), o = new CL.Paths(); co.AddPath(pts.map(([x, y]) => P(x, y)), CL.JoinType.jtMiter, CL.EndType.etOpenButt); co.Execute(o, w / 2 * S); return U(o); };
+export const shift = (a: any[], dx: number, dy: number) => a.map((q: any) => q.map((p: any) => ({ X: p.X + Math.round(dx * S), Y: p.Y + Math.round(dy * S) })));

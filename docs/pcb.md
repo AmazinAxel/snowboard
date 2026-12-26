@@ -23,7 +23,7 @@ Library `pcb/lib/snowboard` (easyeda2kicad imports, 3D paths `${KIPRJMOD}`): CH5
 1 TEMP → R11 5.1 k to VBUS, R12 100 k ∥ R13 NTC to GND (never GND directly: disables the check) · 2 ISET → R1 5.1 k → R8 5.1 k → GND (10.2 k, ~119 mA) · 3 GND + EP · 4 VIN → VBUS + C4 4.7 µF in series with R14 1.5 Ω (USB plug-in ringing, `power.md`) · 5 BAT → BAT node + C5 4.7 µF · 6 DONE, 7 CHRG open · 8 FB → BAT.
 
 ### USB-C (16P, mid-mount)
-VBUS → CN3058E VIN. CC1, CC2 → 5.1 k each to GND (needed for C-to-C). D+ (A6, B6) tied → PB11; D− (A7, B7) tied → PB10. Shell → GND. No ESD array (accepted risk, cost).
+VBUS → CN3058E VIN. CC1, CC2 → 5.1 k each to GND (needed for C-to-C). D+ (A6, B6) tied → PB11; D− (A7, B7) tied → PB10. Shell → GND. ESD array U6 (USBLC6-2SC6, added 2026-12-24) beside J1: D− in on pin 1, out on 6; D+ in on 3, out on 4; 2 → GND, own via 1.25 mm away; 5 → VBUS, from B.Cu between the pin rows. The pins of a pair are joined by copper under the chip, so the pair works without U6 too. It clamps static and short spikes (~12 V listed), which is above the charger's 6.5 V VIN limit: it lowers the risk, it is no overvoltage protection.
 
 ### Battery
 J4: two wire pads (4.2 mm apart, holes usable from either face) for the wires from the cell tabs. + = CELL_P → F1 (PTC) → VCELL → Q1 (HL2305 P-FET, drain = cell, source = BAT) → BAT; − = CELL_N → Q2 → CELL_M → Q4 → GND. Q1 conducts both ways (charge and discharge), draws nothing. Its gate: Q3 (AO3400A, source = GND) pulls it low, R9 100 k to VBUS. Q3 gate = DET_OUT: R18 100 k to VCELL, pulled low by U5 (LN61CN2402: 1 OUT · 2 GND · 3 VIN ← R17 5.1 k ← VCELL, C10 100 nF). R10 10 k BAT → VCELL.
@@ -32,7 +32,19 @@ J4: two wire pads (4.2 mm apart, holes usable from either face) for the wires fr
 U3 HY2112-AB (DW01 pinout): 1 OD → Q2 G1 · 2 CS → R7 470 Ω → GND · 3 OC → Q2 G2 · 4 open · 5 VDD ← R6 470 Ω ← VCELL, C8 100 nF to CELL_N · 6 VSS = CELL_N.
 Q2 FS8205A: S1 = CELL_N, S2 = CELL_M, drains tied.
 U4 FH2112CB (same pinout): 1 OD → Q4 G1 · 2 CS → R16 470 Ω → GND · 3 OC → Q4 G2 · 5 VDD ← R15 470 Ω ← VCELL, C9 100 nF to CELL_N · 6 VSS = CELL_N. Q4 FS8205A: S1 = CELL_M, S2 = GND.
-CELL_N and CELL_M are NOT ground: only J4, Q2, U3, C8, U4, C9 may sit on CELL_N, only Q2 and Q4 on CELL_M.
+CELL_N and CELL_M are NOT ground: only J4, Q2, U3, C8, U4, C9 and test pad TP3 may sit on CELL_N, only Q2, Q4 and TP2 on CELL_M.
+
+### Test pads (bare copper, Ø1.5, parts face, $0)
+| Pad | Label | Net | Where |
+|---|---|---|---|
+| TP1 | GND | GND | strip between thumbs and index column |
+| TP2 | CM | CELL_M, between the two stages, not ground | same |
+| TP3 | C- | CELL_N, cell minus, not ground | same, ≥3 mm from bare ground pads, away from the bare-metal blade (= GND) |
+| TP4 | C+ | VCELL, cell plus behind F1 | same |
+| TP5 | BAT | BAT | right of the charger |
+| TP6 | VBUS | VBUS | outer side of J1 |
+
+For the bench tests, before a cell is fitted. **With a cell fitted, never connect C- or CM to GND or to a USB-powered probe's ground: that bypasses a protection stage or both.** Covered by the coating afterwards.
 
 ### Trackpad ZIF (both halves)
 Pin order per `trackpad.md` (v1.06): 1 RDY → TP_RDY, 2 NRST → TP_NRST, 3 GND, 4 VDDHI → BAT, 5 SCL → TP_SCL, 6 SDA → TP_SDA. 5.1 k pull-ups TP_SCL, TP_SDA → BAT.
@@ -74,16 +86,16 @@ Origin = pinky bottom-row key center, +x toward thumbs, +y toward user (Ergogen:
 No PCBA: everything is soldered by hand with a plain iron (several boards: stencil + hot plate or JLC PCBA, see `production.md`). Footprints are `*_HandSolder` (0603 passives; `make_handsolder_fp.py` for U1, Y1; U2 = stock `SOT-23-5_HandSoldering`). All parts on the "RIGHT HALF" face of the PCB. Fine tip, flux, solder wick, magnifier. Order per half:
 1. U1 (QFN, 0.4 mm pitch) first, board otherwise empty. Pin 1 dot = lower left with the antenna up. Align, tack two corners, flux, drag-solder the four sides, wick bridges. Then flip the board and fill the 1.5 mm hole under it with solder: that is the chip's only ground and it must bond.
 2. Check neighboring U1 pins for shorts with a meter, before anything covers the area. Ground bond: diode mode, U1 the only part on the board, no cell, no USB, red probe on GND, black on a key pad (e.g. SW15.1). Measure before and after filling the hole: open → ~0.4–0.8 V (the pin's protection diode, reached only through the exposed pad) = bonded. Still open = not bonded: more flux, reheat until the solder wets the chip. A reading already before filling (pad resting on the copper, or a path through the antenna, which ties the ANT pin to GND) = the test proves nothing, judge the joint by eye.
-3. Y1, C6, C2, C3, C1, L1, then U2 (SOP-8: pins, then flip and fill the hole under it with solder, as for U1), U3, U4, Q2, Q4 (same package: read the marking, U3 = HYCON "12AB", U4 = FH2112, Q2 = Q4 = 8205A, dot = pin 1), Q1, Q3, U5 (same package too: Q1 = HL2305, Q3 = AO3400A, U5 = LN61C), F1, C4, C5, C8, C9, C10 (100 nF), R1–R5, R8, R11, R17 (5.1 k), R14 (1.5 Ω: do not mix up), R6, R7, R15, R16 (470 Ω), R10 (10 k), R9, R12, R18 (100 k), R13 (NTC, unmarked). C7 stays empty. Leave R2, R3 for step 4.
+3. Y1, C6, C2, C3, C1, L1, then U2 (SOP-8: pins, then flip and fill the hole under it with solder, as for U1), U3, U4, Q2, Q4 (same package: read the marking, U3 = HYCON "12AB", U4 = FH2112, U6 = UL26, Q2 = Q4 = 8205A, dot = pin 1), U6, Q1, Q3, U5 (same package too: Q1 = HL2305, Q3 = AO3400A, U5 = LN61C), F1, C4, C5, C8, C9, C10 (100 nF), R1–R5, R8, R11, R17 (5.1 k), R14 (1.5 Ω: do not mix up), R6, R7, R15, R16 (470 Ω), R10 (10 k), R9, R12, R18 (100 k), R13 (NTC, unmarked). C7 stays empty. Leave R2, R3 for step 4.
 4. J3 (ZIF). J1 (USB-C) drops into the notch: shell tabs first, then the pins on top. Then R2, R3: they sit 1.4 mm below J1's pins and would block the iron.
 5. Sockets. LEFT half: on the face without parts. RIGHT half: on the parts face.
 6. Meter BAT–GND, VBUS–GND and J4 + to − for shorts, plug in USB, check BAT ≈ 3.6 V (room at 10–40 °C, else the charger stays off). Safety bench test before any cell goes near the board: `verification.md` #15, #17, #19, #21, on every board. Then **unplug USB**.
-   Then coat the power parts (F1 to U2, U4 to R17, J4's surroundings) with clear acrylic conformal coating, both faces; mask U1, sockets, USB, ZIF, SWD holes, J4's pads and the antenna.
+   Then coat the power parts (F1 to U2, U4 to R17, J4's surroundings) and test pads TP1–TP5 (all bench tests done first) with clear acrylic conformal coating, both faces; mask U1, sockets, USB, ZIF, SWD holes, J4's pads and the antenna.
 7. Cell, USB unplugged, one wire at a time, the other end insulated until its turn. First build the pigtail: F2 soldered to the + tab with ≤5 mm of lead (clip a heat sink on the lead, tab only, never the can; quick joint), short silicone- or PTFE-insulated wires (≥ 26 AWG) on F2 and the − tab. Heat-shrink over F2, Kapton + heat-shrink over both tabs and joints, no bare metal left. Meter the free ends: + to − ~3.2 V, sign right; below 2 V, dented, leaking or warm = discard the cell. F2 lies in the upper corner between cell and shared wall, at the front; cell pushed to the outer wall. Then − to J4 −, + to J4 + through its own notch. Trim the joints to ≤1.5 mm above the board (the pinky caps come down to 1.9 mm), cover them with Kapton, fix each wire in its notch with a dab of neutral-cure silicone (strain relief). Cell + toward the user (both halves). BAT to GND reads ~3.2 V, or 0 until USB is plugged in once (wakes the protection chips). Stay with it for the first full charge; the cell must stay barely warm.
 
 ## Layout rules
 - Routing (`route_board.py`): GPIO order around U1 = order in which tracks reach the keys (`MCU_KEY_PINS`), so F.Cu is one planar fan without crossings. 45° corners only, parallel tracks 0.4 mm apart, no via in a pad, ≥ 2.4 mm from screw centers. Widths: 0.2 signal (and the last mm into U1 / ZIF pins), 0.5 power, 0.6 cell leads, 0.3–0.4 short hops around the protection and charger, 1.07 antenna feed. B.Cu carries only what crosses the fan: USB pair, VBUS (between the switch holes of the pinky column), CELL_P (under SW1's track), CELL_N, one TEMP jog, BAT, VDCIA, boot key (dives at U1, follows the inner edge; ~15 mm longer than the shortest way, which would cut the bare-metal art). B.Cu ground stays one piece: keep the gaps between BAT and the USB pair and between BAT and VBUS (≥ 0.9 mm copper to copper).
-- Vias: 55 signal vias = 18 key pad ties (pads on both faces) + BAT 2 (the third layer change is J2 pin 1), SWD stubs 2, USB 5, VBUS 4, VDCI 2, CELL_P 1, CELL_N 4, CELL_M 4, VCELL 3, DET_OUT 3, PROT_CS 2, PROT2_CS 2, TEMP 2, boot key 1.
+- Vias: 63 signal vias = 18 key pad ties (pads on both faces) + BAT 2 (the third layer change is J2 pin 1), SWD stubs 2, USB 9, VBUS 5, VDCI 2, CELL_P 1, CELL_N 5, CELL_M 5, VCELL 4, DET_OUT 3, PROT_CS 2, PROT2_CS 2, TEMP 2, boot key 1.
 - F.Cu and B.Cu pad of each switch are tied between its holes, same shape on all 18 keys.
 - Stitching vias (`finish_board.py`), in this order, a later one yields to an earlier one: both sides of the antenna feed + every 1.5 mm along the antenna's ground edge; around J1, mirrored about its center line; one at every ground pad of the small parts and at every USB / power layer change; a fence 0.9 mm inside the board outline, ≤ 2.9 mm steps (ties the two pours at the edge, where they would otherwise radiate); a 6 × 6 raster per key (2.9 mm = λ/20 at 2.45 GHz), centered on the key, following the column stagger; one wherever front pour is > 4 mm from a via of its own piece. None right of the lanes on the inner edge: no front pour there.
 - USB-C: every track leaves on its pad's center line. D+ pads join at the D+ via, D− pads on B.Cu; VBUS = one 0.5 mm U around the CC resistors' inner pads.
@@ -98,6 +110,7 @@ No PCBA: everything is soldered by hand with a plain iron (several boards: stenc
 - Keep crystal next to X32MI/O (XI 3.3 mm, XO 6 mm; Y1 sits right of the feed so that ground and vias fit between the feed and VINTA's C2); DC-DC inductor + caps tight to VSW/VDCID. VDCIA (pin 25) is fed under the chip on B.Cu; its cap C6 sits at the pin on F.Cu, no via between (WCH PCB notes 2B). C6 lies in SW15's courtyard, clear of the switch body (waiver in `snowboard.kicad_dru`, `case.py` checks the solids).
 - No reset/boot buttons; PB22 key = boot, marked BOOT on both faces.
 - Signature on the back: `pcb/silk/signature.svg` (centerlines), placed by `pcb/silk/tools/signature.ts`.
+- Silk art: two line weights, `LINE` 0.45 (ground, ridges) and `FINE` 0.27 (outlines, hole rings), in `pcb/silk/tools/clip.ts`; cabin joints 0.2. Labels sit in the sky or on the dark rocks (`rocks`, `pits` in `mountains.ts`): after moving a part, move the rock with it, or its label plate cuts into the snow.
 
 ## Workflow
 Scripted pipeline (details: `.claude/skills/kicad-cad`, `.claude/skills/keeb-layout`):

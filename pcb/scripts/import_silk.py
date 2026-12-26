@@ -16,7 +16,8 @@ PCB = Path(__file__).resolve().parent.parent
 BOARD = Path(sys.argv[1]) if len(sys.argv) > 1 else PCB / "snowboard.kicad_pcb"
 STAMP = BOARD.stat().st_mtime_ns
 CLEAR = 0.27      # dark ring around pads and holes, same as the rings drawn in the art
-PLATE = 0.4       # dark plate around the pads of a small part, and around ref and polarity labels
+PLATE = 0.4       # dark plate around the pads of a small part
+LABEL = 0.3       # the same around refs and labels; fits SW16-18 between their holes with a white line on both sides
 MERGE = 1.4       # plates closer than 2x this become one
 SCRAP = 3.0       # mm2, smaller white leftovers at a plate go
 ISLAND = 15.0     # mm2, smaller white islands go too when plates make up HEMMED of their outline
@@ -24,6 +25,7 @@ HEMMED = 0.35
 PARTS = "CDFLQRUY"   # refs of the small parts that get a plate
 MIN_SILK = 0.15   # thinnest white line / dark gap kept
 KEYLINE = 0.2     # least dark between metal and white; the art draws 0.25
+FILLET = 0.35     # radius that fills the notch between neighbouring rings
 RIM = 0.5         # silk to board edge
 
 Set, mm, ERR, CS = pcbnew.SHAPE_POLY_SET, pcbnew.FromMM, pcbnew.FromMM(0.005), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS
@@ -112,7 +114,7 @@ def label_plate(t):   # follows the tilt of the thumb key labels
     t.TransformTextToPolySet(s, 0, ERR, OUT)
     s.Rotate(pcbnew.EDA_ANGLE(-tilt.AsDegrees(), pcbnew.DEGREES_T), o)
     q = box(s.BBox())
-    r = rect(grown(square(q) if t.GetText() in ("+", "-") else q, PLATE))
+    r = rect(grown(square(q) if t.GetText() in ("+", "-") else q, LABEL))
     r.Rotate(tilt, o)
     return r
 
@@ -168,10 +170,12 @@ for side, pid, cu, mask, silk, xf_art in [("F", "front-silk", pcbnew.F_Cu, pcbne
     for r in [label_plate(t) for t in texts(silk)] + [rect(grown(pad_box(f), PLATE)) for f in small if side == "F"]:
         plates.BooleanAdd(r)
     plates = grow(grow(plates, MERGE, MITER), -MERGE, MITER)   # mitered: stays right-angled
-    keep = Set(plates)
+    keep, rings = Set(plates), Set()
     for p in pads:
-        if p.IsOnLayer(mask): add_shape(keep, p.TransformShapeToPolygon, mask, mm(CLEAR), ERR, OUT)
-        if p.HasHole() and p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH: add_shape(keep, p.TransformHoleToPolygon, mm(CLEAR), ERR, OUT)
+        if p.IsOnLayer(mask): add_shape(rings, p.TransformShapeToPolygon, mask, mm(CLEAR), ERR, OUT)
+        if p.HasHole() and p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH: add_shape(rings, p.TransformHoleToPolygon, mm(CLEAR), ERR, OUT)
+    for p in pieces(cut(grow(grow(rings, FILLET), -FILLET), rings), 0.03): rings.BooleanAdd(p)   # no white splinters where two rings meet
+    keep.BooleanAdd(rings)
     r = MIN_SILK / 2
     white = grow(grow(white, r, MITER), -r, MITER)                    # close dark hairlines; mitered: corners stay sharp
     white = both(cut(white, keep), grow(edge, -RIM))

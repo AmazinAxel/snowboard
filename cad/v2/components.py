@@ -20,7 +20,7 @@ HOLES = {r: tuple(p["at"]) for r, p in B["parts"].items() if r[0] == "H"}
 
 SOCKET_H = 1.95                 # 1.85 +- 0.1 contacts
 # max height above the parts face (package max + solder)
-HEIGHT = {"U1": 0.95, "U2": 1.8, "U3": 1.45, "U4": 1.45, "U5": 1.25, "Q1": 1.25, "Q2": 1.45, "Q3": 1.25, "Q4": 1.45, "R13": 0.95, "F1": 1.4, "Y1": 0.9, "L1": 1.4, "J3": 2.1, "C": 1.0, "R": 0.65}
+HEIGHT = {"U1": 0.95, "U2": 1.8, "U3": 1.45, "U4": 1.45, "U5": 1.25, "U6": 1.45, "Q1": 1.25, "Q2": 1.45, "Q3": 1.25, "Q4": 1.45, "R13": 0.95, "F1": 1.4, "Y1": 0.9, "L1": 1.4, "J3": 2.1, "C": 1.0, "R": 0.65}
 USB_X, USB_FRONT = B["parts"]["J1"]["at"][0], 53.31    # shell mouth, 2.10 in front of the front tabs
 # LiFePO4 10440 with factory-welded solder tabs (10.5 x 44.5 max body), no clips: wires solder to the tabs, never to the can.
 # Tabs fold flat over the end caps (~0.3) + solder joint and wire exit (~0.7) per end -> 46.5 overall; width keeps 11.8 for the
@@ -87,7 +87,7 @@ def parts(half):
     holes = [(p["at"], p["drill"]) for f in B["parts"].values() for p in f["pads"] if p["drill"] > 1.5]
     out["pcb"] -= [cyl(*a, d / 2, -1, T + 1) for a, d in holes]
     for r in B["parts"]:
-        if r in HOLES or r in ("AE1", "J1", "J2", "J4", "C7") or r in SW:
+        if r in HOLES or r in ("AE1", "J1", "J2", "J4", "C7") or r in SW or r.startswith("TP"):
             continue
         out[r] = prism(part2(r), *face(HEIGHT.get(r, HEIGHT.get(r[0]))))
     sw, so = switch(half), socket2(half)

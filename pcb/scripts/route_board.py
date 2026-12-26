@@ -255,13 +255,29 @@ path("USB_DN", F, SIG, (-0.75, 46.06), (-0.75, DNV))
 via("USB_DP", *DPV); via("USB_DN", -1.75, DNV, 0.5); via("USB_DN", -0.75, DNV, 0.5)   # 0.5: tracks pass at the pads' 0.5 pitch
 P2 = 0.35                                                                 # pair pitch
 DN, E = 40.6, P2 * math.sqrt(2)
-S1, S2, R0, YB = 44.4, 103.3, 86.3, 33.65                               # x + y of both 45 degree runs, chip-side x, y under L1
-path("USB_DN", B, SIG, (-1.75, DNV), (S1 - DNV, DNV), (S1 - DN, DN), (S2 - DN, DN), (S2 - YB, YB), (R0 - 1.5, YB), (R0, YB + 1.5), (R0, 44.9))
-path("USB_DP", B, SIG, DPV, (S1 - E - DPV[1], DPV[1]), (S1 - E - DN + P2, DN - P2), (S2 - E - DN + P2, DN - P2),
+S2, R0, YB = 103.3, 86.3, 33.65                                         # x + y of the 45 degree run, chip-side x, y under L1
+# through the ESD array U6: up to F.Cu, straight across pins 1-6 and 3-4, back down. VBUS reaches pin 5 from the back, between the pin rows
+U6Y = 44.4
+path("USB_DN", B, SIG, (-1.75, DNV), (2.35, DNV), (2.8, U6Y + 0.95)); via("USB_DN", 2.8, U6Y + 0.95)
+path("USB_DP", B, SIG, DPV, (2.65, DPV[1]), (2.8, U6Y - 0.95)); via("USB_DP", 2.8, U6Y - 0.95)
+path("USB_DN", F, SIG, (2.8, U6Y + 0.95), (7.35, U6Y + 0.95), (8.1, 44.6), (9.0, 44.6)); via("USB_DN", 9.0, 44.6)
+path("USB_DP", F, SIG, (2.8, U6Y - 0.95), (8.4, U6Y - 0.95)); via("USB_DP", 8.4, U6Y - 0.95)
+path("VBUS", B, 0.4, (2.05, 41.05), (5.4, U6Y)); via("VBUS", 5.4, U6Y)
+path("VBUS", F, 0.4, (5.4, U6Y), (6.75, U6Y))
+path("GND", F, 0.4, (4.05, U6Y), (2.8, U6Y)); via("GND", 2.8, U6Y)          # shortest way to ground for the surge
+path("USB_DN", B, SIG, (9.0, 44.6), (9.0, DN + 0.5), (9.5, DN), (S2 - DN, DN), (S2 - YB, YB), (R0 - 1.5, YB), (R0, YB + 1.5), (R0, 44.9))
+path("USB_DP", B, SIG, (8.4, U6Y - 0.95), (8.4, 42.5), (9.0 - P2, 42.25), (9.0 - P2, DN + 0.5 - E + P2), (9.5 - E + P2, DN - P2), (S2 - E - DN + P2, DN - P2),
      (S2 - E - YB + P2, YB - P2), (R0 - 1.5 + E - P2, YB - P2), (R0 + P2, YB + 1.5 - E + P2), (R0 + P2, 43.15), (87.1, 43.6), (87.1, 44.0))
 via("USB_DN", R0, 44.9); via("USB_DP", 87.1, 44.0)
 path("USB_DN", F, SIG, (85.15, 44.4), (85.8, 44.4), (R0, 44.9))
 path("USB_DP", F, SIG, (85.15, 44.0), (87.1, 44.0))
+
+# ---------------------------------------------------------------- test pads: each beside its lane, no via in a pad
+via("CELL_M", 51.2, -3.7); path("CELL_M", F, 0.6, (51.2, -3.7), (50.05, -3.7), (49.75, -3.4))
+via("CELL_N", 56.5, -4.7); path("CELL_N", F, 0.3, (56.5, -4.7), (56.5, -2.4))
+via("VCELL", 55.2, -2.25); path("VCELL", F, 0.3, (55.2, -2.25), (54.35, -2.25), (54.0, -2.6))
+path("BAT", F, 0.3, (39.905, -3.42), (39.985, -3.5), (44.5, -3.5), (45.0, -3.0), (45.0, -2.1), (46.2, -0.9))
+path("VBUS", F, 0.3, (-3.3, BAR), (-6.5, BAR), (-7.0, BAR + 0.5), (-7.0, 44.4))
 
 # ---------------------------------------------------------------- key pads: F.Cu and B.Cu pad of each switch, tied between its holes
 TIE = [(2.5, 5.0), (1.5, 4.0), (-2.2, 4.0)]                             # switch frame, y up; via at the last point

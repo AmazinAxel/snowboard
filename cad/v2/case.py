@@ -142,7 +142,7 @@ Z_PRY = Z_TONGUE - 1.6                 # front slot starts here: room for a nail
 def ledge_keepout():
     """Everything that reaches the ledge on either face, both halves, so one frame fits both."""
     g = [C.at_key2(r, C.socket2(h)) for r in SW for h in "LR"]
-    g += [C.part2(r) for r in B["parts"] if r not in SW and r not in HOLES and r not in ("J4", "AE1", "J1")]
+    g += [C.part2(r) for r in B["parts"] if r not in SW and r not in HOLES and r not in ("J4", "AE1", "J1") and not r.startswith("TP")]
     ant = C.part2("AE1")
     return unary_union([p.buffer(NOTCH, join_style=M) for p in g]
                        + [box(C.USB_X - 6.65, 44, C.USB_X + 6.65, 53.9), box(ant.bounds[0], ant.bounds[1] - 0.5, 90.2, 59.6)])

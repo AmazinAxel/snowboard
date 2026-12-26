@@ -1,7 +1,7 @@
 // art.orig.svg -> art.svg: exact-circle hole cutouts, smoke refit, hand edits from tools/edits/*.json, then mountains, trees, cabin and flakes (decor.ts), signature (signature.ts)
 // bun tools/fix.ts art.orig.svg tools/keepout.json art.svg [edits dir]
 // edit file: [{ "op": "white" | "dark", "pts": [[x, y], ...], "why": "..." }], mm in art.svg coordinates, applied in order
-import { CL, D, EO, I, P, S, U, area, circle, close, off, open, poly, rect, total } from "./clip";
+import { CL, D, EO, I, P, S, U, area, circle, close, off, open, poly, rect, shift, total } from "./clip";
 import { decorate } from "./decor";
 import { sign } from "./signature";
 import { readdirSync } from "node:fs";
@@ -80,6 +80,9 @@ for (const [layer, tmpl, dx] of [["layer4", "layer2", 0.05], ["layer5", "layer3"
   } else A = D(A, [rect(98.75, 58.8, 99.9, 66.2), rect(98.2, 60.6, 99, 66.2), rect(97.1, 63, 98.3, 65.85)]);  // slivers chopped by right edge
   A = open(close(A, 0.05), 0.05);                       // parallel hairlines only
   if (layer === "layer4") A = U(D(A, [rect(84.9, 22.8, 91.5, 29.6)]), D([circle(86.69, 23.59, 3.34)], [circle(88.12, 22.85, 2.73)]));   // moon: was a 12-gon; moved up and left, clear of the SWD holes
+  // lettering: clear of Y1 and of the board edge
+  const [word, dy] = layer === "layer4" ? [rect(73, 1.5, 99.8, 8.4), -0.5] as const : [rect(110, 0, 138, 8.4), 0.6] as const;
+  A = U(D(A, [word]), shift(I(A, [word]), 0, dy));
   for (const h of holes) A = roundHole(A, h);
   const cut = holes.map(h => circle(h.x, h.y, h.r + CLR));
   const x0 = layer === "layer4" ? 0 : 105;
